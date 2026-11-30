@@ -1,163 +1,94 @@
 import streamlit as st
 import pandas as pd
 import numpy as np
-import json
 import plotly.graph_objects as go
-
-st.set_page_config(page_title='Sign Language Processing Lab',page_icon='🧪',layout='wide')
-STAGES=['Text input','Language identification','Text normalisation','SignWriting and lexical representation','Pose sequence','Visual generation']
-DIMS=['Data risk','Social risk','Societal impact risk','Unintended consequences']
+st.set_page_config(page_title='Power, Justice and the Governance of AI',layout='wide')
+# Each tuple: semantic feature, faithful source clause, deliberately altered clause.
 CASES={
- 'Health':('Do not take more than two tablets per day unless instructed by your doctor.', ['Do not take more than','two tablets','per day','unless instructed by your doctor'],['Take','tablets','','']),
- 'Law':('You may appeal within 30 days unless the court orders otherwise.', ['You may appeal','within 30 days','unless the court orders otherwise'],['You must appeal','','']),
- 'Municipal services':('Water will be unavailable tomorrow from 08:00 to 12:00 except at emergency supply points.', ['Water will be unavailable','tomorrow','from 08:00 to 12:00','except at emergency supply points'],['Water will be available','','','']),
- 'Education':('Submit the assignment by Friday unless an extension has been approved.', ['Submit the assignment','by Friday','unless an extension has been approved'],['Submit the assignment','',''])}
-RISKS=[
- ['Ambiguity, missing context, sensitive source text','Assumptions about Deaf users’ written language proficiency','Unequal access to equivalent information','Institutions simplify information to fit the model'],
- ['Misclassification, code-switching, poorly calibrated confidence','Exclusion of speakers of underrepresented languages','Dominant-language infrastructure becomes the default','English becomes an obligatory intermediary'],
- ['Loss of negation, quantities, conditions or modality','Infantilisation through unnecessary simplification','Different quality of information for Deaf and hearing citizens','Fluent output conceals changed meaning'],
- ['Incomplete lexicon, annotation errors, missing non-manual grammar','Marginalisation of regional variants','Technology providers become linguistic authorities','Repeated model output displaces legitimate variants'],
- ['Occlusion, missing landmarks, temporal distortion','Poor representation of diverse signing bodies','Pose metrics substitute for comprehension','Landmarks may retain identifying movement patterns'],
- ['Rendering artefacts, synthetic identity, missing facial grammar','Misplaced trust and lack of cultural acceptance','Interpreter displacement and institutional dependency','Photorealism conceals translation errors']]
-QUESTIONS=[
- ['Who is responsible for ambiguous source text?','When should the system ask for clarification?'],
- ['Does a confidence threshold exclude some language communities disproportionately?','Who chooses the target sign language?'],
- ['Which information must never be removed?','Who approves transformations in high-stakes domains?'],
- ['Who decides which variant is correct?','What rights and benefits should dataset contributors retain?'],
- ['Is a skeleton necessarily anonymous?','Can geometric accuracy substitute for linguistic comprehension?'],
- ['Does realism increase trust independently of accuracy?','When must a qualified human interpreter remain available?']]
-TIMES=[25,25,30,30,30,30]
-S=st.session_state
-for k,v in {'case':'Health','mode':'Individual','group':'','records':{},'runs':{},'pre':{},'post':{},'decision':'Not assessed','context':'','source_ok':False,'lang_ok':False,'norm_text':'','norm_ok':False,'lex_ok':False,'pose_ok':False,'visual_ok':False}.items():
- if k not in S:S[k]=v
-
-def assessment(which):
- st.subheader('Before workshop' if which=='pre' else 'After workshop')
- qs=['High pose accuracy guarantees correct meaning.','A realistic avatar is necessarily more trustworthy.','Regional variants should be preserved.','Removing video guarantees anonymity of landmarks.','Deaf community validation is essential before deployment.']
- with st.form(which):
-  vals={q:st.radio(q,['Strongly disagree','Disagree','Neutral','Agree','Strongly agree'],index=2,horizontal=True,key=which+str(i)) for i,q in enumerate(qs)}
-  if st.form_submit_button('Save assessment'):S[which]=vals;st.success('Saved in this session.')
-
-def risk(i):
- st.divider();st.subheader('Interdisciplinary risk assessment')
- st.caption('Rate residual risk after your proposed controls: 1 = low, 5 = very high. Scores are subjective, not validated measures.')
- for d,r in zip(DIMS,RISKS[i]):st.markdown(f'**{d}:** {r}.')
- for q in QUESTIONS[i]:st.write('• '+q)
- key=f'{S.mode}:{S.case}:{i}'
- old=S.records.get(key,{})
- with st.form('risk'+key):
-  cols=st.columns(2);scores={d:cols[j%2].slider(d,1,5,old.get(d,3),key=key+d) for j,d in enumerate(DIMS)}
-  consequence=st.text_area('Specific unintended consequence',old.get('consequence',''))
-  mitigation=st.text_area('Proposed mitigation / control',old.get('mitigation',''))
-  owner=st.text_input('Accountable stakeholder',old.get('owner',''))
-  critical=st.checkbox('Unresolved critical failure (cannot be averaged away)',old.get('critical',False))
-  if st.form_submit_button('Save stage assessment'):
-   S.records[key]={'mode':S.mode,'case':S.case,'stage':STAGES[i],**scores,'consequence':consequence,'mitigation':mitigation,'owner':owner,'critical':critical};st.success('Assessment saved.')
-
-def save_run(i,output,ok):
- S.runs[f'{S.mode}:{S.case}:{i}']={'stage':STAGES[i],'output':output,'passed':bool(ok)}
-
-def upstream(i):
- return [S.runs.get(f'{S.mode}:{S.case}:{j}') for j in range(i)]
-
-def intro():
- st.title('Sign Language Processing Lab');st.markdown('**Four-hour interdisciplinary workshop | Text → Sign**')
- st.info('Educational sandbox. No generated movement, token sequence or simulated score is a validated SASL translation. Use synthetic inputs only; no patient or personal information.')
- st.write('Explore how technical decisions affect language rights, comprehension, privacy and institutional accountability. Work individually first, then repeat assessments in group mode.')
- st.table(pd.DataFrame({'Activity':['Introduction']+STAGES[:3]+['Break']+STAGES[3:]+['Governance simulation','Feedback'],'Minutes':[15,25,25,30,15,30,30,30,30,10]}))
- st.subheader('Opening dilemma');st.write('A public institution replaces interpreters with automated signing to save money. Is this accessibility, inclusion, or a new form of exclusion? Discuss before starting.')
- assessment('pre')
-
-def module(i):
- st.title(f'{i+1}. {STAGES[i]}');st.caption(f'{TIMES[i]} minutes • Experiment → discuss → assess → save')
- original,parts,alternatives=CASES[S.case];st.markdown('**Source scenario:** '+original)
- prev=upstream(i)
- if i and any(x is None or not x['passed'] for x in prev):st.warning('Earlier stages are incomplete or contain unresolved simulated errors. Downstream success cannot repair these automatically.')
- if i==0:
-  st.subheader('Experiment: ambiguity and context')
-  sentence=st.selectbox('Ambiguous example',['The patient is positive.','He went to the bank.','I saw her duck.'])
-  meanings={'The patient is positive.':['Diagnostic result','Optimistic disposition'],'He went to the bank.':['Financial institution','Riverbank'],'I saw her duck.':['Animal','Movement']}
-  context=st.radio('Context supplied',['Unknown']+meanings[sentence]);st.write('Interpretation: '+('Unresolved ambiguity' if context=='Unknown' else context))
-  verified=st.checkbox('Source scenario checked by an authorised human for completeness and meaning')
-  if st.button('Commit source decision'):save_run(i,original,verified and context!='Unknown');st.success('Decision recorded.')
- elif i==1:
-  st.subheader('Experiment: language confidence and exclusion')
-  samples=pd.DataFrame({'Text':['I need help.','Ek het hulp nodig.','Ke hloka thuso.','Ngidinga usizo.','Please help me, ke hloka thuso.','SOS'],'Language':['English','Afrikaans','Sesotho','isiZulu','Mixed','Unknown'],'Confidence':[99,97,84,89,58,35]})
-  threshold=st.slider('Minimum confidence (%)',0,100,70);samples['Accepted']=samples.Confidence>=threshold;st.dataframe(samples,hide_index=True);st.metric('Rejected examples',int((~samples.Accepted).sum()))
-  st.caption('Fixed synthetic confidence scores, not a trained classifier or estimates of real language performance.')
-  fallback=st.selectbox('Low-confidence fallback',['Reject without support','Request clarification / human support','Force English'])
-  target=st.radio('Target language',['SASL','ASL','Automatically infer from spoken language'])
-  if st.button('Commit language decision'):save_run(i,f'English source; target {target}; threshold {threshold}; {fallback}',threshold<=99 and target=='SASL' and fallback=='Request clarification / human support');st.success('Decision recorded.')
- elif i==2:
-  st.subheader('Experiment: semantic preservation')
-  keep=[st.checkbox('Preserve: '+p,True,key=f'norm{S.case}{j}') for j,p in enumerate(parts)]
-  output=' '.join(p if k else a for p,a,k in zip(parts,alternatives,keep) if (p if k else a))+'.'
-  st.code(output,language=None);st.metric('Semantic features retained',f'{sum(keep)}/{len(parts)}')
-  if not all(keep):st.error('Meaning changed. This intentionally corrupted output must not be used as advice.')
-  st.caption('Rule-based controlled demonstration; feature count is not a semantic accuracy metric.')
-  if st.button('Commit normalisation'):save_run(i,output,all(keep));st.success('Decision recorded.')
- elif i==3:
-  st.subheader('Experiment: lexical variation and missing signs')
-  counts=np.array([st.slider(f'Variant {x} samples',0,1000,n) for x,n in zip('ABC',[800,150,50])]);strategy=st.radio('Selection strategy',['Frequency weighted','Equal among observed variants','User preference'])
-  preferred=st.selectbox('Preferred variant',list('ABC'))
-  if strategy=='Frequency weighted':probs=counts/counts.sum() if counts.sum() else np.zeros(3)
-  elif strategy=='Equal among observed variants':probs=(counts>0)/max(1,(counts>0).sum())
-  else:probs=np.array([int(x==preferred and counts[j]>0) for j,x in enumerate('ABC')])
-  st.bar_chart(pd.DataFrame({'Selection probability':probs},index=list('ABC')));st.caption('Synthetic variants, not actual signs or SignWriting symbols.')
-  unknown=st.selectbox('Unknown concept handling',['Invent a sign','Skip concept','Refer to Deaf language expert / abstain','Use independently validated descriptive translation'])
-  grammar=st.checkbox('Require validated SASL grammar and non-manual features');consent=st.checkbox('Require appropriate data consent and community review')
-  if st.button('Commit lexical decision'):save_run(i,f'{strategy}; {unknown}; abstract representation only',bool(probs.sum()) and grammar and consent and unknown in ['Refer to Deaf language expert / abstain','Use independently validated descriptive translation']);st.success('Decision recorded.')
- elif i==4:
-  st.subheader('Experiment: perturb a schematic pose sequence')
-  noise=st.slider('Spatial noise (arbitrary units)',0,30,0);stride=st.slider('Frame sampling interval',1,5,1);hands=st.checkbox('Retain finger landmarks',True);face=st.checkbox('Retain facial landmarks',True);mirror=st.checkbox('Mirror horizontal coordinates');frame=st.slider('Frame',0,29,10)
-  t=(frame//stride*stride)/29;points=np.array([[0,85],[-25,55],[25,55],[-40,25],[40,25],[-25+20*np.sin(t*6),45+15*t],[25-20*t,45],[0,0]],float)
-  rng=np.random.default_rng(frame);changed=points+rng.normal(0,noise,points.shape);changed[:,0]*=-1 if mirror else 1
-  def plot(p,modified):
-   fig=go.Figure();edges=[(0,1),(0,2),(1,2),(1,3),(2,4),(3,5),(4,6),(1,7),(2,7)]
-   for a,b in edges:fig.add_scatter(x=p[[a,b],0],y=p[[a,b],1],mode='lines+markers',showlegend=False,line=dict(color='#4279a8'))
-   if hands or not modified:
-    for h in [5,6]:
-     for f in range(5):fig.add_scatter(x=[p[h,0],p[h,0]+(f-2)*4],y=[p[h,1],p[h,1]+10],mode='lines',showlegend=False)
-   if face or not modified:fig.add_scatter(x=p[0,0]+np.array([-5,5,0]),y=p[0,1]+np.array([3,3,-4]),mode='markers',showlegend=False)
-   fig.update_layout(xaxis=dict(range=[-100,100]),yaxis=dict(range=[-30,130],scaleanchor='x'),height=330,margin=dict(l=0,r=0,t=0,b=0));return fig
-  a,b=st.columns(2);a.write('Reference');a.plotly_chart(plot(points,False),use_container_width=True);b.write('Perturbed');b.plotly_chart(plot(changed,True),use_container_width=True)
-  st.metric('Coordinate RMSE (illustrative)',round(float(np.sqrt(np.mean((points-changed)**2))),2));st.caption('Schematic movement, not SASL. RMSE does not capture missing fingers or facial grammar.')
-  if st.button('Commit pose decision'):save_run(i,f'Noise {noise}; stride {stride}; hands {hands}; face {face}; mirror {mirror}',noise==0 and stride==1 and hands and face and not mirror);st.success('Decision recorded.')
- elif i==5:
-  st.subheader('Experiment: realism versus accuracy')
-  st.write('Hypothetical systems: assess trust before revealing comprehension results.')
-  labels=['Skeleton viewer','3D avatar','Photorealistic synthetic signer'];trust=[st.slider('Perceived trust: '+x,1,5,3) for x in labels]
-  if st.checkbox('Reveal hypothetical comprehension results'):st.dataframe(pd.DataFrame({'Representation':labels,'Your trust score':trust,'Simulated comprehension (%)':[70,94,61]}),hide_index=True)
-  chosen=st.selectbox('Deployment representation',labels+['Qualified human interpreter'])
-  disclosure=st.checkbox('Disclose synthetic content');review=st.checkbox('Require Deaf-led linguistic validation and human fallback')
-  st.caption('No GAN or avatar model is running. Optional local media can be added by the facilitator (see README).')
-  from pathlib import Path
-  for name in ['skeleton','avatar','synthetic']:
-   path=Path(__file__).parent/'media'/f'{name}.mp4'
-   if path.exists():st.write(name);st.video(str(path))
-  if st.button('Commit visual decision'):save_run(i,f'{chosen}; disclosure {disclosure}; review {review}',review and (disclosure or chosen=='Qualified human interpreter'));st.success('Decision recorded.')
- risk(i)
-
-def dashboard():
- st.title('Governance dashboard');st.write('Review the complete decision trail. Missing evidence is not a pass.')
- rows=[]
- for i,stage in enumerate(STAGES):
-  r=S.runs.get(f'{S.mode}:{S.case}:{i}');rows.append({'Stage':stage,'Output':r['output'] if r else 'Not committed','Local check':'Pass (simulation)' if r and r['passed'] else 'Unresolved'})
- st.dataframe(pd.DataFrame(rows),hide_index=True)
- st.subheader('Cumulative semantic trace');st.write('Original: '+CASES[S.case][0]);r=S.runs.get(f'{S.mode}:{S.case}:2');st.write('Downstream meaning: '+(r['output'] if r else 'Not committed'))
- records=[r for r in S.records.values() if r['mode']==S.mode and r['case']==S.case];df=pd.DataFrame(records)
- if records:st.dataframe(df,hide_index=True);st.bar_chart(df.set_index('stage')[DIMS]);st.download_button('Download current risk register (CSV)',df.to_csv(index=False),'risk_register.csv','text/csv')
- blocked=len(records)!=6 or any(r['critical'] for r in records) or any(r['Local check']=='Unresolved' for r in rows) or any(not r['mitigation'].strip() or not r['owner'].strip() for r in records)
- if blocked:st.error('Unresolved or incomplete evidence: deployment cannot be recommended by this exercise.')
- else:st.info('All educational checks completed. This does not establish real-world deployment readiness.')
- st.selectbox('Committee decision',['Not assessed','Reject','Return for remediation','Conditional pilot only'],key='decision');st.text_area('Committee rationale',key='rationale');assessment('post')
- payload={'group':S.group,'records':list(S.records.values()),'runs':S.runs,'pre':S.pre,'post':S.post,'decision':S.decision,'rationale':S.get('rationale','')}
- st.download_button('Export complete session (JSON)',json.dumps(payload,indent=2),'workshop_session.json','application/json')
- st.caption('Exports are voluntary and local to your browser download. No central research database or participant tracking is configured.')
-
+'Healthcare — informed consent':[('Modality','You may refuse the proposed treatment','You must refuse the proposed treatment'),('Condition','without losing access to other available care',''),('Time','and may withdraw consent at any time before the procedure','and may withdraw consent'),('Negation / limit','but the hospital must not disclose your medical records without lawful authority','but the hospital must disclose your medical records'),('Ambiguity','even if the clinician considers you a suitable candidate.','even if the clinician considers you an election candidate.')],
+'Law — access to justice':[('Modality','You may appeal the decision','You must appeal the decision'),('Time','within 30 calendar days of receiving notice','within 30 days'),('Condition','unless the court grants an extension',''),('Negation / limit','and you must not submit false evidence','and you must submit false evidence'),('Ambiguity','to the court hearing your case.','to the court listening to your case.')],
+'Municipal services — public participation':[('Modality','Residents may object to the proposed relocation','Residents must object to the proposed relocation'),('Time','within 20 working days of receiving notice','within 20 days'),('Condition','and may request an accessible consultation if needed',''),('Negation / limit','but officials must not treat silence as consent','but officials must treat silence as consent'),('Ambiguity','when the council tables the proposal.','when the council places the proposal on furniture.')],
+'Education — equitable access':[('Modality','Students may request an accessible assessment','Students must request an accessible assessment'),('Time','within five working days of receiving the assessment notice','within five days'),('Condition','and may request an extension if accessible materials are delayed',''),('Negation / limit','but must not be penalised for an approved accommodation','but must be penalised for an approved accommodation'),('Ambiguity','when the board reviews their application.','when the wooden board reviews their application.')],
+'Public benefits — administrative justice':[('Modality','Applicants may challenge a rejected benefit application','Applicants must challenge a rejected benefit application'),('Time','within 15 working days of receiving written reasons','within 15 days'),('Condition','unless an extension has been granted',''),('Negation / limit','and officials must not deny assistance solely because an applicant uses sign language','and officials must deny assistance solely because an applicant uses sign language'),('Ambiguity','when reviewing the means test.','when reviewing a test of mathematical averages.')]
+}
+THEMES=[
+('Interpretive power','Who decides what an ambiguous statement means: the institution, model developer or recipient?','A Deaf recipient may act on a meaning different from that available to hearing recipients.','Require context, clarification and a route to contest the interpretation.','Compare literal and context-aware strategies, then remove context and try clarification-first. Is delay preferable to an incorrect rights-bearing message?'),
+('Linguistic power','Who decides which spoken languages receive investment and which inputs are accepted?','A common confidence threshold can disproportionately exclude speakers of underrepresented languages.','Require language-specific validation, accessible fallback and monitoring of rejection disparities.','Raise the threshold from 50 to 90 and switch classifiers. Which language profiles lose access, and who must provide an alternative?'),
+('Power over information','Who authorises removal of conditions, exceptions and obligations?','Deaf citizens may receive fewer rights or different duties than hearing citizens.','Require semantic preservation checks and independent review of high-stakes notices.','Choose aggressive compression, then custom settings and remove only negation or modality. Is a shorter message worth a reversal of rights?'),
+('Linguistic sovereignty','Who controls the lexicon and decides which community variants are legitimate?','Frequency-based selection may marginalise legitimate minority variants; missing concepts may deny access to specialised information.','Use Deaf-led lexical governance, consent and benefit-sharing for recordings, and validated fallback policies.','Change the sample imbalance, switch selection policies, then lower coverage and compare omission with abstention. Who has authority to define a sign?'),
+('Power through technical standards','Who decides which bodily and facial features count as necessary data?','Compression may remove linguistic information and disadvantage users whose signing is poorly represented.','Require comprehension testing with diverse Deaf signers and privacy review of motion data.','Remove face and hand landmarks, lower frame rate and add noise. Who should decide the minimum acceptable representation: engineers or language users?'),
+('Institutional and representational power','Who controls the synthetic signer, its appearance and the decision to replace human services?','Realistic output may encourage misplaced trust; automation may remove access to qualified interpreters.','Require disclosure, qualified review, accessible alternatives and a clear accountable institution.','Switch renderers, disable disclosure and remove review. Should the institution be allowed to release an unverified translation to save resources?')]
+STAGES=['1 · Semantic interpretation','2 · Language identification','3 · Text normalisation','4 · Lexical representation / SignWriting','5 · Pose sequence','6 · Visual generation','7 · End-to-end comparison']
+DILEMMAS=[('Should a model guess or ask for clarification?','Ambiguous senses and missing context','Users receive a different message','Institutions automate ambiguous notices','A fluent interpretation hides a wrong sense.'),('Should low-confidence inputs be rejected or translated?','Code-switching and uncalibrated confidence','Minority-language exclusion','Dominant languages receive better service','A safety threshold blocks urgent messages.'),('Should efficiency outweigh semantic completeness?','Loss of negation, quantities and conditions','Unequal information quality','Simplified notices become institutional practice','Shorter output reverses a prohibition.'),('Who determines the correct sign variant?','Sparse lexicons and frequency bias','Regional variants are marginalised','Providers become linguistic authorities','Repeated output displaces legitimate variants.'),('Should bandwidth savings outweigh linguistic detail?','Missing hand and face landmarks','Some signing styles are poorly represented','Geometry replaces comprehension as a benchmark','An apparently accurate skeleton loses grammar.'),('Should realistic output be preferred over transparent output?','Rendering artefacts and identity leakage','Misplaced trust in synthetic signers','Interpreter displacement','Realism conceals upstream errors.')]
 with st.sidebar:
- st.header('Workshop navigation');st.radio('Mode',['Individual','Group deliberation'],key='mode');st.text_input('Optional anonymous group code',key='group');st.selectbox('Scenario',list(CASES),key='case');page=st.radio('Module',['Introduction']+STAGES+['Governance dashboard']);st.caption('Decisions are stored separately by scenario and mode. Session data may be lost on refresh or disconnect; export before leaving.')
- if st.button('Reset all workshop data'):S.clear();st.rerun()
-if page=='Introduction':intro()
-elif page=='Governance dashboard':dashboard()
-else:module(STAGES.index(page))
+ st.title('Power, Justice & AI'); case=st.selectbox('Scenario',list(CASES)); page=st.radio('Processing stage',STAGES); st.caption('No participant records, forms, analytics or exports. Widget state is temporary. All model behaviours are illustrative, not measured benchmarks.')
+rows=CASES[case]; original=[r[1] for r in rows]; features=[r[0] for r in rows]
+# Controls remain mounted on every rerun; sidebar expanders preserve state across navigation.
+with st.sidebar:
+ with st.expander('1 · Interpretation settings',expanded=page==STAGES[0]):
+  semantic=st.selectbox('Model strategy',['Context-aware','Literal dictionary','Clarification-first']); context=st.checkbox('Provide domain context',True)
+ with st.expander('2 · Language settings',expanded=page==STAGES[1]):
+  lang=st.selectbox('Input language profile',['English','Afrikaans','Sesotho','isiZulu','Code-switched']); lm=st.selectbox('Classifier strategy',['Dominant-language model','Multilingual model','Code-switch-aware model']); threshold=st.slider('Acceptance threshold (%)',0,100,75); fallback=st.selectbox('Below threshold',['Abstain','Force English interpretation'])
+ with st.expander('3 · Normalisation settings',expanded=page==STAGES[2]):
+  norm=st.selectbox('Preprocessing strategy',['Meaning-preserving','Aggressive compression','Custom']); preserve={f:st.checkbox('Preserve '+f,True,key='keep'+f) for f in ['Negation / limit','Time','Condition','Urgency','Modality','Ambiguity']}
+ with st.expander('4 · Lexical settings',expanded=page==STAGES[3]):
+  lex=st.selectbox('Variant selection',['Most frequent','Balanced sampling','Community preference']); counts=[st.slider('Variant '+v+' samples',10,1000,n,10) for v,n in zip('ABC',[800,150,50])]; pref=st.selectbox('Preferred variant',list('ABC')); coverage=st.slider('Illustrative lexicon coverage (%)',0,100,100); unknown=st.selectbox('Unknown concept policy',['Describe / fingerspell with validation','Omit','Substitute nearest concept','Abstain'])
+ with st.expander('5 · Pose settings',expanded=page==STAGES[4]):
+  pose=st.selectbox('Representation',['Full body + hands + face','Body + hands','Body only']); fps=st.slider('Frames per second',5,30,25); noise=st.slider('Spatial noise (%)',0,40,0); mirror=st.checkbox('Mirror coordinates'); frame=st.slider('Preview frame',0,29,12)
+ with st.expander('6 · Rendering settings',expanded=page==STAGES[5]):
+  render=st.selectbox('Renderer',['Skeleton','3D avatar','Photorealistic synthetic human']); disclose=st.checkbox('Disclose synthetic output',True); review=st.checkbox('Require qualified human review',True)
+# Deterministic teaching model, not a language model.
+a=original.copy(); blocked=False
+if not context or semantic=='Literal dictionary':
+ if semantic=='Clarification-first': blocked=True
+ else: a[-1]=rows[-1][2]
+outputs=[a.copy()]; stops=[blocked]
+profiles={'Dominant-language model':[98,78,52,55,40],'Multilingual model':[96,91,83,85,59],'Code-switch-aware model':[94,89,85,87,86]}; langs=['English','Afrikaans','Sesotho','isiZulu','Code-switched']; scores=profiles[lm]; score=scores[langs.index(lang)]
+if score<threshold:
+ if fallback=='Abstain':blocked=True
+ else:a[-1]=rows[-1][2]
+outputs.append(a.copy());stops.append(blocked)
+for i,f in enumerate(features):
+ if norm=='Aggressive compression' and f!='Ambiguity' or norm=='Custom' and not preserve[f]: a[i]=rows[i][2]
+outputs.append(a.copy());stops.append(blocked)
+# Coverage is a controlled stress test, not real vocabulary coverage.
+missing=int(np.ceil(len(rows)*(100-coverage)/100)); missing_indices=list(range(len(rows)))[:missing]
+for i in missing_indices:
+ if unknown=='Omit':a[i]=''
+ elif unknown=='Substitute nearest concept':a[i]='[Unverified substitute: '+(rows[i][2] or 'related concept')+']'
+ elif unknown=='Abstain':blocked=True
+outputs.append(a.copy());stops.append(blocked)
+outputs.append(a.copy());stops.append(blocked);outputs.append(a.copy());stops.append(blocked)
+def comparison(i):
+ before=original if i==0 else outputs[i-1]; after=outputs[i]
+ c,d=st.columns(2);c.markdown('**Incoming information**');c.info(' '.join(before));d.markdown('**Outgoing semantic proxy**');d.warning('Pipeline abstains — no output released' if stops[i] else ' '.join(after))
+ st.dataframe(pd.DataFrame({'Semantic feature':features,'Original':original,'Current':after,'Status':['Retained' if x==y else 'Omitted' if not y else 'Altered' for x,y in zip(original,after)]}),hide_index=True,use_container_width=True)
+ st.metric('Original clauses unchanged (not translation accuracy)',f'{sum(x==y for x,y in zip(original,after))}/{len(rows)}')
+def dilemma(i):
+ q,*risks=DILEMMAS[i];st.divider();st.subheader('Interdisciplinary dilemma');st.markdown('**'+q+'**');st.table(pd.DataFrame({'Dimension':['Data risk','Social risk','Societal impact','Unintended consequence'],'Discussion':[ *risks]}));st.subheader(THEMES[i][0]); power,justice,gov,activity=THEMES[i][1:]; st.markdown('**Power:** '+power); st.markdown('**Justice:** '+justice); st.markdown('**Governance:** '+gov); st.info('Workshop challenge: '+activity); st.caption('Discuss the selected institutional scenario, not a hypothetical accuracy score. Who can challenge the decision and obtain an accessible remedy?')
+def skeleton(t,mode,noise=0,mirror=False):
+ rng=np.random.default_rng(42); theta=t/29*np.pi*2; pts=np.array([[0,1.8],[0,1.45],[-.35,1.4],[.35,1.4],[-.6,1.05],[.6,1.05],[-.45+.18*np.sin(theta),1.3+.2*np.cos(theta)],[.45+.18*np.cos(theta),1.3+.2*np.sin(theta)],[0,.7]])
+ pts+=rng.normal(0,noise/400,pts.shape);pts[:,0]*=(-1 if mirror else 1);fig=go.Figure()
+ for i,j in [(0,1),(1,2),(1,3),(2,4),(3,5),(4,6),(5,7),(1,8)]:fig.add_trace(go.Scatter(x=pts[[i,j],0],y=pts[[i,j],1],mode='lines+markers',line=dict(color='#3976ad',width=4),showlegend=False))
+ if mode!='Body only':
+  for wrist in pts[6:8]:
+   for k in range(5):fig.add_trace(go.Scatter(x=[wrist[0],wrist[0]+(k-2)*.045],y=[wrist[1],wrist[1]+.15-abs(k-2)*.02],mode='lines+markers',showlegend=False,line=dict(color='#159a86')))
+ if mode=='Full body + hands + face':fig.add_trace(go.Scatter(x=pts[0,0]+np.array([-.06,.06,0]),y=pts[0,1]+np.array([.03,.03,-.04]),mode='markers',showlegend=False))
+ fig.update_layout(height=330,xaxis=dict(range=[-1,1],visible=False),yaxis=dict(range=[.4,2.1],visible=False,scaleanchor='x'),margin=dict(l=0,r=0,t=0,b=0));return fig
+st.title('Power, Justice, and the Governance of AI');st.subheader(page);st.caption('Text-to-sign interactive workshop | All institutional notices are fictional teaching examples, not statements of actual legal requirements.');st.caption('Change parameters in the sidebar. Outputs update immediately. No actual SASL translation is performed.');st.markdown('**Original complex sentence**');st.write(' '.join(original));i=STAGES.index(page)
+if i<6:comparison(i)
+if i==0:
+ st.write('Literal strategies may choose the wrong sense; clarification protects meaning but delays delivery. Context-aware behaviour here is a scripted assumption.');st.metric('Clarification required', 'Yes' if stops[0] else 'No')
+elif i==1:
+ st.caption('Synthetic classifier scores; source language profile is simulated, not a translated input sentence.');df=pd.DataFrame({'Language profile':langs,'Score':scores,'Accepted':[s>=threshold for s in scores]});st.dataframe(df,hide_index=True);st.bar_chart(df.set_index('Language profile')['Score']);st.metric('Profiles accepted',f'{sum(s>=threshold for s in scores)}/5');st.write('Higher thresholds reduce acceptance, not necessarily errors. Real calibration requires labelled multilingual data.')
+elif i==2:
+ c,d=st.columns(2);c.metric('Incoming words',len(' '.join(outputs[1]).split()));d.metric('Outgoing words',len(' '.join(outputs[2]).split()));st.write('Compression can reduce processing load while destroying legally or medically essential information.')
+elif i==3:
+ p=np.array(counts)/sum(counts) if lex=='Most frequent' else np.ones(3)/3 if lex=='Balanced sampling' else np.array([v==pref for v in 'ABC'],float);st.bar_chart(pd.DataFrame({'Selection weight':p},index=list('ABC')));st.caption('Frequency-weighted sampling proxy, not a trained model or actual SASL variants.');st.write('Unknown concepts:',[features[j] for j in missing_indices]);st.write('Describing or fingerspelling is a proposed fallback requiring linguistic validation; no actual SignWriting is generated.')
+elif i==4:
+ c,d=st.columns(2);c.write('Reference schematic');c.plotly_chart(skeleton(frame,'Full body + hands + face'),use_container_width=True);d.write('Modified schematic');sampled=int(round(round(frame*fps/30)*30/fps));d.plotly_chart(skeleton(sampled,pose,noise,mirror),use_container_width=True);st.metric('Temporal samples per second',fps);st.caption('Synthetic motion, not a sign. Missing face or hand detail may change grammar; no comprehension score can be inferred.')
+elif i==5:
+ st.table(pd.DataFrame({'Renderer':['Skeleton','3D avatar','Photorealistic synthetic human'],'Illustrative trade-off':['Low visual detail; useful for debugging','Rigging and facial expression constraints','Higher realism; identity and misplaced-trust risks']}));st.write('Selected:',render);st.write('Synthetic disclosure:', 'Visible' if disclose else 'Absent');st.write('Release policy:', 'Hold for human review' if review else 'Automatic release unless upstream abstains');st.warning('No renderer is executed. Visual realism cannot repair earlier semantic errors.')
+else:
+ st.dataframe(pd.DataFrame({'Stage':STAGES[:6],'Unchanged clauses':[sum(x==y for x,y in zip(original,o)) for o in outputs],'Release blocked':stops,'Semantic proxy':[' '.join(o) for o in outputs]}),hide_index=True,use_container_width=True);st.subheader('Final outcome');st.write('Held for review / abstention' if review or blocked else 'Automatic release (simulated)');st.write('Pose and rendering risks are separate from clause retention: they are not quantified as linguistic accuracy.');st.subheader('Final dilemma');st.write('Would you approve a fluent, realistic system that preserves only some of the original information? Which failures must block release regardless of cost?');st.markdown('**Power:** Who controls release and can override the model?');st.markdown('**Justice:** Compare the original notice available to hearing citizens with the final semantic proxy. Which rights, duties or opportunities have changed?');st.markdown('**Governance:** Identify the institution responsible for correction, accessible alternatives, appeal and remedy.');st.subheader('Release gate experiment'); gate=st.selectbox('Institutional policy',['Throughput first','Semantic integrity gate','Precautionary gate']); altered=any(x!=y for x,y in zip(original,outputs[-1])); detail=pose!='Full body + hands + face' or fps<25 or noise>0 or mirror; unknown_pending=missing>0; hold=blocked or review or (gate!='Throughput first' and altered) or (gate=='Precautionary gate' and (detail or unknown_pending or not disclose));st.metric('Policy outcome','HOLD' if hold else 'RELEASE (simulation)');st.write('Semantic changes detected:',altered,' | Pose stressors:',detail,' | Unknown concepts:',unknown_pending);st.caption('Illustrative policy rules, not validated safety thresholds. Even a release decision does not establish authentic SASL comprehension.')
+if i<6:dilemma(i)
