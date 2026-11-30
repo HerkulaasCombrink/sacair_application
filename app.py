@@ -2,49 +2,65 @@ import streamlit as st
 from lab import CASES, STAGES, run
 st.set_page_config(page_title='Power, Justice and the Governance of AI',layout='wide')
 st.title('Power, Justice, and the Governance of AI')
-st.caption('Text-to-SASL decision laboratory • fictional institutional notices • no participant data collection')
+st.caption('Text-to-SASL decision simulation | No participant data collection')
+if 'path' not in st.session_state:
+    st.session_state.update(path=[],case=None,stage=0,phase='start')
+s=st.session_state
 with st.sidebar:
-    case=st.selectbox('Institutional scenario',list(CASES))
-    page=st.radio('Workshop stage',['Start']+[s['title'] for s in STAGES]+['Final comparison'])
-    if st.button('Reset decisions'):
-        for i in range(len(STAGES)): st.session_state.pop(f'decision_{i}',None)
-        st.rerun()
-    st.caption('Choices remain in temporary session memory only. No database, submissions or exports.')
-source=CASES[case]
-choices=[st.session_state.get(f'decision_{i}',0) for i in range(len(STAGES))]
-results=run(source,choices)
-st.markdown('**Original institutional notice — available to all recipients in principle**')
-st.info(' '.join(source))
-st.caption('All outputs are scripted English meaning proxies, not SASL translations or measured model performance. The pose and rendering examples illustrate possible failure mechanisms, not deterministic linguistic effects.')
-if page=='Start':
-    st.header('Your mandate')
-    st.write('You are the team procuring a public-sector text-to-SASL system. Make one decision at every stage. Compare alternatives, debate who benefits and who bears the cost, then decide whether the resulting notice should be released.')
-    st.table([{'Activity':s['title'],'Minutes':s['minutes']} for s in STAGES]+[{'Activity':'Introduction','Minutes':15},{'Activity':'Break','Minutes':15},{'Activity':'Final comparison and debate','Minutes':30}])
-    st.write('Use mixed disciplinary groups. Ask technical experts to explain the mechanism, legal experts to identify affected rights, governance experts to propose controls, and Deaf language experts to challenge assumptions. If Deaf experts are absent, do not treat group decisions as linguistic validation.')
-elif page=='Final comparison':
-    st.header('Would you release this notice?')
-    st.table([{'Stage':s['title'],'Decision':s['options'][choices[i]][0],'Changed clauses':r['changed'],'Status':r['status']} for i,(s,r) in enumerate(zip(STAGES,results))])
-    st.markdown('**Final meaning proxy (diagnostic only if held)**'); st.warning(' '.join(results[-1]['text']))
-    st.write('Release outcome:',results[-1]['status'])
-    for i,(a,b) in enumerate(zip(source,results[-1]['text'])):
-        if a!=b: st.write(f'Original: {a} → Final: {b or "[omitted]"}')
-    st.subheader('Final debate'); st.write('Power: Who can authorise or override release? Justice: Which rights or protections changed, and who bears the burden of correction? Governance: What accessible alternative, appeal mechanism and independent validation must exist?')
-    st.warning('A hold is not a remedy unless an accessible alternative is actually delivered. A release is not evidence of SASL comprehension.')
+    st.header('Workshop journey')
+    for i,stage in enumerate(STAGES):
+        st.write(('✓ ' if i<len(s.path) else '→ ' if i==s.stage and s.phase!='start' else '○ ')+stage['title'])
+    if st.button('Restart workshop'):
+        s.update(path=[],case=None,stage=0,phase='start'); st.rerun()
+    st.caption('Choices exist only in temporary session memory. No submissions or exports.')
+if s.phase=='start':
+    st.header('Your institutional mandate')
+    st.write('Your team is procuring a system to communicate institutional notices in South African Sign Language. At each stage, choose one processing strategy. The outcome becomes the input to the next stage.')
+    case=st.selectbox('Choose a fictional institutional scenario',list(CASES))
+    st.info(' '.join(CASES[case]))
+    if st.button('Begin simulation',type='primary'):
+        s.update(case=case,stage=0,path=[],phase='choose'); st.rerun()
+    st.stop()
+source=CASES[s.case]
+results=run(source,s.path)
+st.caption('Scenario: '+s.case+' | Scripted English meaning proxies, not actual SASL translations or model predictions.')
+st.progress(len(s.path)/len(STAGES))
+if s.phase=='final':
+    st.header('The outcome of your decisions')
+    a,b=st.columns(2); a.markdown('**Original notice**'); a.info(' '.join(source)); b.markdown('**Final meaning proxy**'); b.info(' '.join(results[-1]['text']))
+    st.write('Delivery status: '+results[-1]['status'])
+    st.table([{'Stage':stage['title'],'Decision':stage['options'][j][0],'Output':' '.join(r['text']),'Delivery':r['status']} for stage,j,r in zip(STAGES,s.path,results)])
+    st.subheader('Final discussion'); st.write('Power: Who controlled the information at each stage?'); st.write('Justice: How did the final information or its availability differ from the original?'); st.write('Governance: Who could challenge or reverse the decisions?')
+    if st.button('Replay from first decision',type='primary'):
+        s.update(path=[],stage=0,phase='choose'); st.rerun()
+    st.stop()
+i=s.stage; stage=STAGES[i]; before=source if i==0 else results[i-1]['text']
+st.header(stage['title']); st.caption(f'Stage {i+1} of {len(STAGES)} · {stage["minutes"]} minutes')
+st.subheader('Incoming information'); st.info(' '.join(before))
+if i and 'Held' in results[i-1]['status']: st.caption('The notice is currently held. Subsequent processing is a diagnostic simulation, not delivery.')
+if s.phase=='choose':
+    st.subheader('Situation'); st.write(stage['problem'])
+    with st.form(f'choice_{i}'):
+        choice=st.radio('Select a processing strategy',range(len(stage['options'])),format_func=lambda j:stage['options'][j][0],index=None)
+        submit=st.form_submit_button('Confirm decision',type='primary')
+    if submit:
+        if choice is None: st.info('Select an alternative to continue.')
+        else: s.path=s.path[:i]+[choice]; s.phase='reveal'; st.rerun()
 else:
-    i=next(i for i,s in enumerate(STAGES) if s['title']==page); s=STAGES[i]
-    st.header(s['title']); st.caption(f"{s['minutes']} minutes • compare at least two decisions before moving on")
-    st.write(s['problem']); st.subheader('Make your decision')
-    choice=st.radio('Which approach should the institution adopt?',range(len(s['options'])),format_func=lambda j:s['options'][j][0],key=f'decision_{i}')
-    choices[i]=choice; results=run(source,choices); r=results[i]; before=source if i==0 else results[i-1]['text']; opt=s['options'][choice]
-    st.subheader('Observe the consequence'); a,b=st.columns(2); a.markdown('**Incoming meaning**'); a.info(' '.join(before)); b.markdown('**Outgoing meaning proxy**'); b.warning(' '.join(r['text']))
-    st.write('Delivery status:',r['status']); st.write('Decision trade-off:',opt[2]); st.write('Unintended consequence:',opt[3]); st.metric('Original clauses changed (not translation accuracy)',r['changed'])
-    st.table([{'Original':x,'Incoming':y or '[omitted]','Outgoing':z or '[omitted]','Change this stage':'Yes' if y!=z else 'No'} for x,y,z in zip(source,before,r['text'])])
-    st.subheader('Compare alternative decisions')
-    comparison=[]
-    for j,o in enumerate(s['options']):
-        alt=choices.copy(); alt[i]=j; rr=run(source,alt)[i]; comparison.append({'Decision':o[0],'Meaning proxy':' '.join(rr['text']),'Delivery':rr['status'],'Trade-off':o[2]})
-    st.table(comparison)
-    st.subheader('Unintended consequences and risks'); st.table([{'Dimension':k,'Discussion':v} for k,v in zip(['Data risk','Social risk','Societal impact risk'],s['risks'])])
-    st.subheader('Debate: Power, Justice and Governance')
-    for k,q in zip(['Power','Justice','Governance'],s['questions']): st.markdown(f'**{k}:** {q}')
-    st.info('Group challenge: '+s['challenge'])
+    r=results[i]; opt=stage['options'][s.path[i]]
+    st.subheader('Your decision: '+opt[0]); st.subheader('Impact on the information')
+    a,b=st.columns(2); a.markdown('**Before**'); a.info(' '.join(before)); b.markdown('**After**'); b.info(' '.join(r['text']))
+    changes=[{'Before':x or '[omitted]','After':y or '[omitted]'} for x,y in zip(before,r['text']) if x!=y]
+    if changes: st.table(changes)
+    else: st.write('No additional textual change at this stage.')
+    st.write('Delivery status: '+r['status']); st.write('Trade-off: '+opt[2]); st.subheader('Possible unintended consequence'); st.write(opt[3])
+    st.subheader('Risks to discuss'); st.table([{'Dimension':k,'Consideration':v} for k,v in zip(['Data','Social','Societal impact'],stage['risks'])])
+    st.subheader('Power, Justice and Governance')
+    for k,q in zip(['Power','Justice','Governance'],stage['questions']): st.markdown(f'**{k}:** {q}')
+    a,b=st.columns(2)
+    if a.button('Try another decision'):
+        s.path=s.path[:i]; s.phase='choose'; st.rerun()
+    if b.button('Continue with this outcome',type='primary'):
+        if i==len(STAGES)-1: s.phase='final'
+        else: s.stage=i+1; s.phase='choose'
+        st.rerun()
