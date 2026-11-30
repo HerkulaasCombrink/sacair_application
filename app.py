@@ -29,7 +29,19 @@ if s.phase=='final':
     st.header('The outcome of your decisions')
     a,b=st.columns(2); a.markdown('**Original notice**'); a.info(' '.join(source)); b.markdown('**Final meaning proxy**'); b.info(' '.join(results[-1]['text']))
     st.write('Delivery status: '+results[-1]['status'])
-    st.table([{'Stage':stage['title'],'Decision':stage['options'][j][0],'Output':' '.join(r['text']),'Delivery':r['status']} for stage,j,r in zip(STAGES,s.path,results)])
+    st.subheader('Decision pathway')
+    for idx, (stage, j, result) in enumerate(zip(STAGES, s.path, results)):
+        incoming = source if idx == 0 else results[idx-1]['text']
+        with st.expander(stage['title'], expanded=True):
+            st.markdown('**Decision:** ' + stage['options'][j][0])
+            st.markdown('**Input**')
+            st.write(' '.join(incoming))
+            st.markdown('**Output**')
+            st.write(' '.join(result['text']))
+            st.markdown('**Delivery**')
+            st.write(result['status'])
+            st.markdown('**Unintended consequence**')
+            st.write(stage['options'][j][3])
     st.subheader('Final discussion'); st.write('Power: Who controlled the information at each stage?'); st.write('Justice: How did the final information or its availability differ from the original?'); st.write('Governance: Who could challenge or reverse the decisions?')
     if st.button('Replay from first decision',type='primary'):
         s.update(path=[],stage=0,phase='choose'); st.rerun()
@@ -51,10 +63,14 @@ else:
     st.subheader('Your decision: '+opt[0]); st.subheader('Impact on the information')
     a,b=st.columns(2); a.markdown('**Before**'); a.info(' '.join(before)); b.markdown('**After**'); b.info(' '.join(r['text']))
     changes=[{'Before':x or '[omitted]','After':y or '[omitted]'} for x,y in zip(before,r['text']) if x!=y]
-    if changes: st.table(changes)
+    if changes:
+        for change in changes:
+            st.write('Before: ' + change['Before'])
+            st.write('After: ' + change['After'])
     else: st.write('No additional textual change at this stage.')
     st.write('Delivery status: '+r['status']); st.write('Trade-off: '+opt[2]); st.subheader('Possible unintended consequence'); st.write(opt[3])
-    st.subheader('Risks to discuss'); st.table([{'Dimension':k,'Consideration':v} for k,v in zip(['Data','Social','Societal impact'],stage['risks'])])
+    st.subheader('Risks to discuss')
+    for k,v in zip(['Data','Social','Societal impact'],stage['risks']): st.markdown(f'**{k}:** {v}')
     st.subheader('Power, Justice and Governance')
     for k,q in zip(['Power','Justice','Governance'],stage['questions']): st.markdown(f'**{k}:** {q}')
     a,b=st.columns(2)
