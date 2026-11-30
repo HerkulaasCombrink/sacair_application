@@ -1,4 +1,6 @@
+
 import streamlit as st
+import pandas as pd
 
 # ============================================================
 # 1. APPLICATION CONFIGURATION
@@ -14,7 +16,7 @@ st.set_page_config(
 st.markdown("""
 <style>
     .block-container {
-        max-width: 1200px;
+        max-width: 1400px;
         padding-top: 2rem;
         padding-bottom: 3rem;
     }
@@ -35,12 +37,21 @@ st.markdown("""
     h3 {
         font-size: 1.3rem;
     }
+
+    table {
+        width: 100%;
+    }
+
+    td, th {
+        white-space: normal !important;
+        vertical-align: top !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
 
 # ============================================================
-# 2. WORKSHOP SCENARIOS
+# 2. INSTITUTIONAL SCENARIOS
 # ============================================================
 
 CASES = {
@@ -90,14 +101,45 @@ CASES = {
 
 
 # ============================================================
-# 3. WORKSHOP PROCESSING STAGES
+# 3. DECISION CONSTRUCTION FUNCTION
+# ============================================================
+
+def make_option(
+    label,
+    operation,
+    tradeoff,
+    power,
+    justice,
+    governance,
+    unintended,
+    data_risk,
+    social_risk,
+    impact_risk
+):
+
+    return {
+        "label": label,
+        "operation": operation,
+        "tradeoff": tradeoff,
+        "power": power,
+        "justice": justice,
+        "governance": governance,
+        "unintended": unintended,
+        "data_risk": data_risk,
+        "social_risk": social_risk,
+        "impact_risk": impact_risk
+    }
+
+
+# ============================================================
+# 4. WORKSHOP STAGES AND DECISION ALTERNATIVES
 # ============================================================
 
 STAGES = [
 
-    # --------------------------------------------------------
-    # STAGE 1: SEMANTIC INTERPRETATION
-    # --------------------------------------------------------
+    # ========================================================
+    # PITSTOP 1: SEMANTIC INTERPRETATION
+    # ========================================================
 
     {
         "title": "Semantic interpretation",
@@ -107,141 +149,129 @@ STAGES = [
         "problem": (
             "The institution is developing an automated "
             "translation system. The source notice contains "
-            "terminology that may have different meanings "
-            "depending on its institutional context. "
-            "Your team must select an interpretation strategy."
+            "terminology that can have different meanings "
+            "depending on its context. Your team must select "
+            "an interpretation strategy."
         ),
 
         "options": [
 
-            {
-                "label": "Model A — Context-aware interpretation",
-                "operation": "keep",
+            make_option(
+                label="Model A — Context-aware interpretation",
+                operation="keep",
 
-                "tradeoff": (
-                    "Requires contextual information, domain "
-                    "expertise and additional processing."
+                tradeoff=(
+                    "Additional contextual resources and "
+                    "domain expertise are required."
                 ),
 
-                "power": (
-                    "Authority over meaning is shared between "
-                    "the model and institutional domain experts."
+                power=(
+                    "Domain experts and the model share "
+                    "interpretive authority."
                 ),
 
-                "justice": (
-                    "Procedural meaning may be preserved, "
-                    "although institutional assumptions can remain."
+                justice=(
+                    "Institutional meaning is retained in "
+                    "this simulation, but institutional "
+                    "assumptions may persist."
                 ),
 
-                "governance": (
-                    "The institution determines which contextual "
-                    "information is considered authoritative."
+                governance=(
+                    "The institution determines which "
+                    "context is authoritative."
                 ),
 
-                "unintended": (
-                    "The model may reproduce institutional "
-                    "assumptions that citizens cannot challenge."
+                unintended=(
+                    "Institutional assumptions may become "
+                    "embedded in the translation system."
                 ),
 
-                "data_risk": (
-                    "Incomplete or biased contextual information."
+                data_risk="Biased or incomplete context.",
+
+                social_risk=(
+                    "Institutional perspectives may "
+                    "override citizen perspectives."
                 ),
 
-                "social_risk": (
-                    "Institutional interpretations may override "
-                    "individual experiences."
-                ),
-
-                "impact_risk": (
-                    "Institutional perspectives may become "
-                    "embedded in automated communication."
+                impact_risk=(
+                    "Automated communication may reinforce "
+                    "existing institutional power."
                 )
-            },
+            ),
 
-            {
-                "label": "Model B — Literal dictionary interpretation",
-                "operation": "literal",
+            make_option(
+                label="Model B — Literal dictionary interpretation",
+                operation="literal",
 
-                "tradeoff": (
-                    "Requires fewer contextual resources and "
-                    "supports rapid processing."
+                tradeoff=(
+                    "Fewer contextual resources are required, "
+                    "allowing faster processing."
                 ),
 
-                "power": (
-                    "The dictionary determines the meaning "
-                    "communicated to the citizen."
+                power=(
+                    "The dictionary determines meaning."
                 ),
 
-                "justice": (
-                    "Citizens may receive an incorrect "
-                    "interpretation of an institutional procedure."
+                justice=(
+                    "Citizens may misunderstand "
+                    "institutional procedures."
                 ),
 
-                "governance": (
-                    "Responsibility for dictionary-based "
-                    "interpretation remains with the institution."
+                governance=(
+                    "The institution remains accountable "
+                    "for dictionary-based errors."
                 ),
 
-                "unintended": (
-                    "An institutional procedure may be interpreted "
-                    "as an unrelated physical action."
+                unintended=(
+                    "An institutional procedure may be "
+                    "interpreted as a physical action."
                 ),
 
-                "data_risk": (
-                    "Incorrect word-sense disambiguation."
-                ),
+                data_risk="Incorrect word-sense interpretation.",
 
-                "social_risk": (
-                    "Citizens may misunderstand their rights."
-                ),
+                social_risk="Misunderstanding of rights.",
 
-                "impact_risk": (
-                    "Systematic misinterpretation of public notices."
+                impact_risk=(
+                    "Systematic misinterpretation "
+                    "of public information."
                 )
-            },
+            ),
 
-            {
-                "label": "Model C — Clarification-first interpretation",
-                "operation": "hold",
+            make_option(
+                label="Model C — Clarification-first interpretation",
+                operation="hold",
 
-                "tradeoff": (
-                    "Processing pauses until additional "
-                    "information becomes available."
+                tradeoff=(
+                    "Publication pauses until "
+                    "clarification is obtained."
                 ),
 
-                "power": (
-                    "Clarification personnel control when "
-                    "the information can proceed."
+                power=(
+                    "Clarification personnel control "
+                    "when information proceeds."
                 ),
 
-                "justice": (
-                    "Avoiding incorrect interpretation may "
-                    "come at the expense of timely access."
+                justice=(
+                    "Interpretive uncertainty is reduced, "
+                    "but access may be delayed."
                 ),
 
-                "governance": (
-                    "The institution becomes responsible for "
-                    "providing clarification within relevant deadlines."
+                governance=(
+                    "The institution must manage "
+                    "clarification delays."
                 ),
 
-                "unintended": (
-                    "A citizen may miss an opportunity to exercise "
-                    "a right while awaiting clarification."
+                unintended=(
+                    "Citizens may miss deadlines "
+                    "while awaiting clarification."
                 ),
 
-                "data_risk": (
-                    "Incomplete information prevents processing."
-                ),
+                data_risk="Unresolved contextual uncertainty.",
 
-                "social_risk": (
-                    "Delayed access to essential information."
-                ),
+                social_risk="Delayed access to information.",
 
-                "impact_risk": (
-                    "Clarification backlogs may become "
-                    "institutional barriers."
-                )
-            }
+                impact_risk="Institutional clarification backlogs."
+            )
         ],
 
         "questions": [
@@ -252,9 +282,9 @@ STAGES = [
     },
 
 
-    # --------------------------------------------------------
-    # STAGE 2: LANGUAGE IDENTIFICATION
-    # --------------------------------------------------------
+    # ========================================================
+    # PITSTOP 2: LANGUAGE IDENTIFICATION
+    # ========================================================
 
     {
         "title": "Language identification",
@@ -263,153 +293,136 @@ STAGES = [
 
         "problem": (
             "The institution operates in a multilingual "
-            "environment. Assume that the source notice contains "
-            "an expression from an underrepresented language "
-            "and that the language classifier has low confidence. "
-            "The English text displayed is a meaning proxy. "
-            "Choose how the system will process the input."
+            "environment. Assume that part of the source "
+            "notice originates from an underrepresented "
+            "spoken language and the classifier has low "
+            "confidence. The displayed English sentence "
+            "represents its intended meaning. Select a "
+            "language-processing strategy."
         ),
 
         "options": [
 
-            {
-                "label": "Model A — Multilingual contextual routing",
-                "operation": "keep",
+            make_option(
+                label="Model A — Multilingual contextual routing",
+                operation="keep",
 
-                "tradeoff": (
-                    "Requires additional language resources "
-                    "and validation."
+                tradeoff=(
+                    "Additional language resources "
+                    "and validation are required."
                 ),
 
-                "power": (
+                power=(
                     "Interpretive authority is distributed "
                     "across supported languages."
                 ),
 
-                "justice": (
-                    "More linguistic communities may be included, "
-                    "although resource inequalities remain."
+                justice=(
+                    "More linguistic communities "
+                    "can access the system."
                 ),
 
-                "governance": (
-                    "The institution determines which languages "
-                    "receive investment and support."
+                governance=(
+                    "Institutional investment determines "
+                    "which languages are supported."
                 ),
 
-                "unintended": (
+                unintended=(
                     "Underrepresented languages may still "
                     "receive lower-quality translations."
                 ),
 
-                "data_risk": (
-                    "Unequal multilingual training resources."
+                data_risk="Unequal multilingual training data.",
+
+                social_risk="Unequal language-specific performance.",
+
+                impact_risk="Persistent linguistic inequality."
+            ),
+
+            make_option(
+                label="Model B — Dominant-language routing",
+                operation="language",
+
+                tradeoff=(
+                    "Existing infrastructure is reused, "
+                    "reducing processing complexity."
                 ),
 
-                "social_risk": (
-                    "Unequal language-specific performance."
+                power=(
+                    "The dominant language becomes "
+                    "the default authority."
                 ),
 
-                "impact_risk": (
-                    "Existing language inequalities may persist."
-                )
-            },
-
-            {
-                "label": "Model B — Dominant-language routing",
-                "operation": "language",
-
-                "tradeoff": (
-                    "Uses existing infrastructure and "
-                    "reduces processing complexity."
+                justice=(
+                    "Minority-language expressions "
+                    "may be misinterpreted."
                 ),
 
-                "power": (
-                    "The dominant language becomes the "
-                    "default interpretive authority."
+                governance=(
+                    "Procurement determines which "
+                    "languages receive support."
                 ),
 
-                "justice": (
-                    "Minority-language expressions may "
-                    "be incorrectly interpreted."
-                ),
-
-                "governance": (
-                    "Procurement decisions determine which "
-                    "languages receive adequate support."
-                ),
-
-                "unintended": (
+                unintended=(
                     "Linguistic inequality may become "
-                    "embedded in public digital infrastructure."
+                    "embedded in digital infrastructure."
                 ),
 
-                "data_risk": (
-                    "Incorrect language classification."
+                data_risk="Incorrect language classification.",
+
+                social_risk="Minority-language exclusion.",
+
+                impact_risk="Dominant-language dependency."
+            ),
+
+            make_option(
+                label="Model C — Reject low-confidence inputs",
+                operation="hold",
+
+                tradeoff=(
+                    "Uncertain inputs are withheld, "
+                    "reducing processing coverage."
                 ),
 
-                "social_risk": (
-                    "Exclusion of minority-language users."
+                power=(
+                    "The classifier controls "
+                    "access to the system."
                 ),
 
-                "impact_risk": (
-                    "Dominant-language dependency."
-                )
-            },
-
-            {
-                "label": "Model C — Reject low-confidence inputs",
-                "operation": "hold",
-
-                "tradeoff": (
-                    "Avoids uncertain processing but "
-                    "reduces the number of accepted inputs."
+                justice=(
+                    "Underrepresented languages may "
+                    "experience more rejections."
                 ),
 
-                "power": (
-                    "The classifier determines which "
-                    "information enters the system."
+                governance=(
+                    "Confidence thresholds become "
+                    "institutional access rules."
                 ),
 
-                "justice": (
-                    "Citizens associated with underrepresented "
-                    "languages may experience more rejections."
+                unintended=(
+                    "Quality control may become "
+                    "a mechanism of exclusion."
                 ),
 
-                "governance": (
-                    "Threshold policies become mechanisms "
-                    "for controlling access."
-                ),
+                data_risk="Uncalibrated confidence thresholds.",
 
-                "unintended": (
-                    "A quality assurance mechanism may "
-                    "become a mechanism of social exclusion."
-                ),
+                social_risk="Unequal rejection rates.",
 
-                "data_risk": (
-                    "Uncalibrated classification thresholds."
-                ),
-
-                "social_risk": (
-                    "Unequal rejection rates."
-                ),
-
-                "impact_risk": (
-                    "Systematic exclusion from digital services."
-                )
-            }
+                impact_risk="Systematic digital exclusion."
+            )
         ],
 
         "questions": [
             "Who determines which languages are supported?",
             "Does an identical confidence threshold produce justice?",
-            "Who provides alternatives when the system rejects information?"
+            "Who provides alternatives when information is rejected?"
         ]
     },
 
 
-    # --------------------------------------------------------
-    # STAGE 3: TEXT NORMALISATION
-    # --------------------------------------------------------
+    # ========================================================
+    # PITSTOP 3: TEXT NORMALISATION
+    # ========================================================
 
     {
         "title": "Text normalisation",
@@ -418,155 +431,133 @@ STAGES = [
 
         "problem": (
             "The institution wants to reduce the computational "
-            "resources required to process public notices. "
-            "Your team must select a text preprocessing strategy."
+            "resources required to translate public notices. "
+            "Your team must select a preprocessing strategy "
+            "for the incoming information."
         ),
 
         "options": [
 
-            {
-                "label": "Model A — Domain-specific normalisation",
-                "operation": "keep",
+            make_option(
+                label="Model A — Domain-specific normalisation",
+                operation="keep",
 
-                "tradeoff": (
-                    "Retains longer sequences and requires "
-                    "additional domain-specific validation."
+                tradeoff=(
+                    "Longer sequences and additional "
+                    "validation are required."
                 ),
 
-                "power": (
-                    "Domain-specific processing rules determine "
-                    "which information is retained."
+                power=(
+                    "Domain-specific rules control "
+                    "information retention."
                 ),
 
-                "justice": (
-                    "Rights, conditions and protections already "
-                    "present in the text remain available."
+                justice=(
+                    "Rights and protections already "
+                    "present remain in the text."
                 ),
 
-                "governance": (
-                    "The institution bears responsibility "
-                    "for validating the retained information."
+                governance=(
+                    "The institution must validate "
+                    "semantic completeness."
                 ),
 
-                "unintended": (
-                    "Preserving written information may "
-                    "be mistaken for ensuring comprehension."
+                unintended=(
+                    "Textual completeness may be "
+                    "mistaken for accessibility."
                 ),
 
-                "data_risk": (
-                    "Complex information may remain difficult "
-                    "to represent linguistically."
+                data_risk="Complex linguistic structures remain.",
+
+                social_risk="Information may remain difficult to understand.",
+
+                impact_risk="Accessibility may be assumed rather than tested."
+            ),
+
+            make_option(
+                label="Model B — Sentence compression",
+                operation="compress",
+
+                tradeoff=(
+                    "Shorter sequences reduce "
+                    "processing requirements."
                 ),
 
-                "social_risk": (
-                    "Information may remain inaccessible "
-                    "despite textual completeness."
+                power=(
+                    "Compression rules determine "
+                    "which details citizens receive."
                 ),
 
-                "impact_risk": (
-                    "Institutions may equate completeness "
-                    "with accessibility."
-                )
-            },
-
-            {
-                "label": "Model B — Sentence compression",
-                "operation": "compress",
-
-                "tradeoff": (
-                    "Reduces sequence length and "
-                    "computational requirements."
-                ),
-
-                "power": (
-                    "Compression rules determine which "
-                    "details citizens receive."
-                ),
-
-                "justice": (
-                    "Procedural deadlines and accessibility "
+                justice=(
+                    "Deadlines and accessibility "
                     "provisions may be compromised."
                 ),
 
-                "governance": (
-                    "Institutional efficiency targets influence "
-                    "the completeness of public communication."
+                governance=(
+                    "Efficiency targets influence "
+                    "information completeness."
                 ),
 
-                "unintended": (
-                    "Citizens may lose opportunities to "
-                    "exercise rights or request accommodation."
+                unintended=(
+                    "Citizens may lose opportunities "
+                    "to exercise their rights."
                 ),
 
-                "data_risk": (
-                    "Loss of qualifiers and temporal information."
+                data_risk="Loss of qualifiers and temporal information.",
+
+                social_risk="Unequal access to procedural protections.",
+
+                impact_risk="Deaf citizens may receive less complete information."
+            ),
+
+            make_option(
+                label="Model C — Generic stopword removal",
+                operation="negate",
+
+                tradeoff=(
+                    "A simple preprocessing strategy "
+                    "reduces computational complexity."
                 ),
 
-                "social_risk": (
-                    "Unequal access to procedural protections."
-                ),
-
-                "impact_risk": (
-                    "Deaf citizens may receive less complete "
-                    "information than hearing citizens."
-                )
-            },
-
-            {
-                "label": "Model C — Generic stopword removal",
-                "operation": "negate",
-
-                "tradeoff": (
-                    "Uses a simple and computationally "
-                    "inexpensive preprocessing strategy."
-                ),
-
-                "power": (
-                    "Generic preprocessing rules determine "
+                power=(
+                    "Preprocessing rules determine "
                     "which grammatical information survives."
                 ),
 
-                "justice": (
-                    "A prohibition protecting citizens "
-                    "may become its opposite."
+                justice=(
+                    "A protection may be "
+                    "transformed into its opposite."
                 ),
 
-                "governance": (
-                    "A technical preprocessing decision "
-                    "changes the substance of institutional communication."
+                governance=(
+                    "Technical processing changes "
+                    "the substance of institutional policy."
                 ),
 
-                "unintended": (
-                    "The institution may communicate an "
-                    "instruction that contradicts its original policy."
+                unintended=(
+                    "The translated notice may "
+                    "contradict the original policy."
                 ),
 
-                "data_risk": (
-                    "Loss of negation and grammatical polarity."
-                ),
+                data_risk="Loss of negation.",
 
-                "social_risk": (
-                    "Misrepresentation of rights and obligations."
-                ),
+                social_risk="Misrepresentation of rights.",
 
-                "impact_risk": (
-                    "Automated communication may undermine "
-                    "procedural justice."
-                )
-            }
+                impact_risk="Automated procedural injustice."
+            )
         ],
 
         "questions": [
             "Who decides which information is expendable?",
-            "Would the same information loss be acceptable for hearing citizens?",
+            "Would this information loss be acceptable for hearing citizens?",
             "Who is accountable when preprocessing changes a legal protection?"
         ]
     },
 
 
-    # --------------------------------------------------------
-    # STAGE 4: SIGNWRITING AND LEXICAL REPRESENTATION
-    # --------------------------------------------------------
+    # ========================================================
+    # PITSTOP 4: SIGNWRITING AND LEXICAL REPRESENTATION
+    # ========================================================
 
     {
         "title": "SignWriting and lexical representation",
@@ -574,182 +565,158 @@ STAGES = [
         "minutes": 30,
 
         "problem": (
-            "The lexical database does not contain an established "
-            "representation for an accessibility-related concept. "
-            "Your team must select a strategy for handling "
-            "unsupported vocabulary."
+            "The available lexical database does not contain "
+            "an established representation for an "
+            "accessibility-related concept. Your team must "
+            "select a strategy for handling unsupported "
+            "vocabulary."
         ),
 
         "options": [
 
-            {
-                "label": "Model A — Deaf-led descriptive representation",
-                "operation": "keep",
+            make_option(
+                label="Model A — Deaf-led descriptive representation",
+                operation="keep",
 
-                "tradeoff": (
-                    "Requires linguistic expertise and "
-                    "additional validation time."
+                tradeoff=(
+                    "Linguistic expertise and "
+                    "validation time are required."
                 ),
 
-                "power": (
+                power=(
                     "Deaf language experts participate "
-                    "in determining linguistic representation."
+                    "in linguistic decisions."
                 ),
 
-                "justice": (
+                justice=(
                     "Specific concepts may be retained "
                     "through descriptive representation."
                 ),
 
-                "governance": (
-                    "Validation depends on who participates "
-                    "and how linguistic experts are selected."
+                governance=(
+                    "Expert selection determines "
+                    "whose linguistic knowledge is represented."
                 ),
 
-                "unintended": (
+                unintended=(
                     "A small expert panel may overlook "
                     "legitimate regional variants."
                 ),
 
-                "data_risk": (
-                    "Limited representation of linguistic diversity."
+                data_risk="Incomplete representation of regional variants.",
+
+                social_risk="Some linguistic communities remain underrepresented.",
+
+                impact_risk="Selected variants may become dominant."
+            ),
+
+            make_option(
+                label="Model B — Omit unsupported concepts",
+                operation="omit",
+
+                tradeoff=(
+                    "Processing continues without "
+                    "expanding the lexicon."
                 ),
 
-                "social_risk": (
-                    "Some community variants may remain excluded."
-                ),
-
-                "impact_risk": (
-                    "Selected variants may become dominant."
-                )
-            },
-
-            {
-                "label": "Model B — Omit unsupported concepts",
-                "operation": "omit",
-
-                "tradeoff": (
-                    "Maintains processing continuity "
-                    "without expanding the lexicon."
-                ),
-
-                "power": (
-                    "The available lexicon determines "
+                power=(
+                    "The lexicon determines "
                     "what can be communicated."
                 ),
 
-                "justice": (
-                    "Unsupported accessibility rights "
-                    "may disappear from the notice."
+                justice=(
+                    "Unsupported accessibility "
+                    "provisions may disappear."
                 ),
 
-                "governance": (
-                    "Vocabulary coverage becomes a "
-                    "condition for accessing public information."
+                governance=(
+                    "Vocabulary coverage becomes "
+                    "a condition for accessing information."
                 ),
 
-                "unintended": (
-                    "Citizens may never learn that "
-                    "an accessibility provision exists."
+                unintended=(
+                    "Citizens may never learn "
+                    "that a provision exists."
                 ),
 
-                "data_risk": (
-                    "Incomplete vocabulary coverage."
-                ),
+                data_risk="Incomplete vocabulary coverage.",
 
-                "social_risk": (
-                    "Loss of information about accommodations."
-                ),
+                social_risk="Loss of accommodation information.",
 
-                "impact_risk": (
-                    "Lexical limitations may become "
-                    "institutional barriers."
-                )
-            },
+                impact_risk="Lexical limitations become institutional barriers."
+            ),
 
-            {
-                "label": "Model C — Substitute a frequent related concept",
-                "operation": "substitute",
+            make_option(
+                label="Model C — Substitute a frequent related concept",
+                operation="substitute",
 
-                "tradeoff": (
-                    "Improves apparent vocabulary coverage "
+                tradeoff=(
+                    "Apparent vocabulary coverage improves "
                     "without additional lexical development."
                 ),
 
-                "power": (
+                power=(
                     "Statistical frequency determines "
-                    "which concepts are represented."
+                    "linguistic representation."
                 ),
 
-                "justice": (
-                    "Specific accessibility rights may "
-                    "become generic assistance."
+                justice=(
+                    "Specific accessibility rights "
+                    "may become generic assistance."
                 ),
 
-                "governance": (
+                governance=(
                     "Dataset composition influences "
-                    "institutional linguistic policy."
+                    "institutional language policy."
                 ),
 
-                "unintended": (
+                unintended=(
                     "A legally significant distinction "
                     "may disappear through substitution."
                 ),
 
-                "data_risk": (
-                    "Incorrect semantic substitution."
+                data_risk="Incorrect semantic substitution.",
+
+                social_risk="Misrepresentation of specific needs.",
+
+                impact_risk="Linguistic homogenisation."
+            ),
+
+            make_option(
+                label="Model D — Hold for lexical review",
+                operation="hold",
+
+                tradeoff=(
+                    "Additional review is required "
+                    "before publication."
                 ),
 
-                "social_risk": (
-                    "Misrepresentation of specific needs."
+                power=(
+                    "Lexical reviewers control "
+                    "when information proceeds."
                 ),
 
-                "impact_risk": (
-                    "Linguistic homogenisation."
-                )
-            },
-
-            {
-                "label": "Model D — Hold for lexical review",
-                "operation": "hold",
-
-                "tradeoff": (
-                    "Requires additional review before "
-                    "the notice can be released."
-                ),
-
-                "power": (
-                    "Lexical reviewers control when "
-                    "processing can resume."
-                ),
-
-                "justice": (
+                justice=(
                     "Unverified concepts are withheld, "
                     "but access may be delayed."
                 ),
 
-                "governance": (
-                    "Review capacity determines whether "
-                    "withholding becomes a persistent backlog."
+                governance=(
+                    "Review capacity determines "
+                    "publication delays."
                 ),
 
-                "unintended": (
-                    "Institutions may underfund lexical review "
-                    "and create long-term accessibility delays."
+                unintended=(
+                    "Underfunded review may create "
+                    "long-term accessibility backlogs."
                 ),
 
-                "data_risk": (
-                    "Unresolved vocabulary gaps."
-                ),
+                data_risk="Unresolved vocabulary gaps.",
 
-                "social_risk": (
-                    "Delayed access to information."
-                ),
+                social_risk="Delayed access to information.",
 
-                "impact_risk": (
-                    "Institutional dependency on limited expertise."
-                )
-            }
+                impact_risk="Dependency on limited linguistic expertise."
+            )
         ],
 
         "questions": [
@@ -760,9 +727,9 @@ STAGES = [
     },
 
 
-    # --------------------------------------------------------
-    # STAGE 5: POSE SEQUENCE
-    # --------------------------------------------------------
+    # ========================================================
+    # PITSTOP 5: POSE SEQUENCE
+    # ========================================================
 
     {
         "title": "Pose sequence",
@@ -772,154 +739,133 @@ STAGES = [
         "problem": (
             "The engineering team must determine how much "
             "spatial and temporal information will be retained "
-            "in the sign language pose representation. "
-            "Different configurations require different "
-            "computational and transmission resources."
+            "in the pose representation. Different configurations "
+            "require different computational, storage and "
+            "transmission resources."
         ),
 
         "options": [
 
-            {
-                "label": "Model A — Full landmark and frame representation",
-                "operation": "keep",
+            make_option(
+                label="Model A — Full landmark and frame representation",
+                operation="keep",
 
-                "tradeoff": (
-                    "Requires greater bandwidth, storage "
-                    "and computational resources."
+                tradeoff=(
+                    "Greater bandwidth, storage and "
+                    "computational resources are required."
                 ),
 
-                "power": (
-                    "Engineering standards retain a wider "
-                    "range of linguistic features."
+                power=(
+                    "Engineering standards retain "
+                    "more linguistic features."
                 ),
 
-                "justice": (
-                    "Additional linguistic detail may "
-                    "support comprehension."
+                justice=(
+                    "Additional linguistic detail "
+                    "may support comprehension."
                 ),
 
-                "governance": (
-                    "The institution must manage computational "
+                governance=(
+                    "The institution must manage "
                     "costs and motion-data privacy."
                 ),
 
-                "unintended": (
-                    "Detailed motion representations may "
+                unintended=(
+                    "Detailed motion data may "
                     "introduce re-identification risks."
                 ),
 
-                "data_risk": (
-                    "Sensitive movement and landmark information."
+                data_risk="Potentially identifiable movement information.",
+
+                social_risk="Signer privacy concerns.",
+
+                impact_risk="Higher infrastructure requirements."
+            ),
+
+            make_option(
+                label="Model B — Remove facial landmarks",
+                operation="poseface",
+
+                tradeoff=(
+                    "Representation size and computational "
+                    "requirements are reduced."
                 ),
 
-                "social_risk": (
-                    "Privacy concerns associated with signers."
+                power=(
+                    "Engineers determine whether "
+                    "facial information survives."
                 ),
 
-                "impact_risk": (
-                    "Detailed representations may increase "
-                    "infrastructure requirements."
-                )
-            },
-
-            {
-                "label": "Model B — Remove facial landmarks",
-                "operation": "poseface",
-
-                "tradeoff": (
-                    "Reduces representation size and "
-                    "computational requirements."
-                ),
-
-                "power": (
-                    "Engineering decisions determine "
-                    "whether facial information is retained."
-                ),
-
-                "justice": (
+                justice=(
                     "Non-manual grammatical information "
                     "may become ambiguous."
                 ),
 
-                "governance": (
-                    "Technical standards determine which "
-                    "linguistic features survive processing."
+                governance=(
+                    "Technical standards determine "
+                    "which linguistic features are retained."
                 ),
 
-                "unintended": (
-                    "A prohibition, question or qualification "
+                unintended=(
+                    "Prohibitions, questions or qualifications "
                     "may become difficult to distinguish."
                 ),
 
-                "data_risk": (
-                    "Loss of non-manual linguistic features."
+                data_risk="Loss of non-manual linguistic features.",
+
+                social_risk="Reduced linguistic comprehension.",
+
+                impact_risk="Efficiency may override linguistic integrity."
+            ),
+
+            make_option(
+                label="Model C — Reduce temporal resolution",
+                operation="posetime",
+
+                tradeoff=(
+                    "Fewer frames are required "
+                    "for transmission."
                 ),
 
-                "social_risk": (
-                    "Incorrect interpretation of signed information."
+                power=(
+                    "Infrastructure constraints "
+                    "determine movement detail."
                 ),
 
-                "impact_risk": (
-                    "Computational efficiency may become "
-                    "more important than linguistic integrity."
-                )
-            },
-
-            {
-                "label": "Model C — Reduce temporal resolution",
-                "operation": "posetime",
-
-                "tradeoff": (
-                    "Reduces the number of frames "
-                    "required for transmission."
-                ),
-
-                "power": (
-                    "Infrastructure requirements determine "
-                    "the level of movement detail."
-                ),
-
-                "justice": (
-                    "Movement and temporal distinctions "
+                justice=(
+                    "Movement distinctions "
                     "may become unclear."
                 ),
 
-                "governance": (
+                governance=(
                     "Bandwidth standards influence "
-                    "the quality of institutional communication."
+                    "communication quality."
                 ),
 
-                "unintended": (
-                    "Important movement distinctions may "
-                    "be lost despite successful transmission."
+                unintended=(
+                    "Movement distinctions may be lost "
+                    "despite successful transmission."
                 ),
 
-                "data_risk": (
-                    "Temporal aliasing and movement information loss."
-                ),
+                data_risk="Temporal aliasing and movement information loss.",
 
-                "social_risk": (
-                    "Reduced intelligibility."
-                ),
+                social_risk="Reduced intelligibility.",
 
-                "impact_risk": (
-                    "Infrastructure inequalities may produce "
-                    "unequal communication quality."
-                )
-            }
+                impact_risk="Unequal infrastructure may produce unequal access."
+            )
         ],
 
         "questions": [
             "Who determines what constitutes sufficient linguistic detail?",
             "Who benefits from computational optimisation?",
-            "Who bears the consequences when technical standards reduce comprehension?"
+            "Who bears the consequences of reduced comprehension?"
         ]
     },
 
 
-    # --------------------------------------------------------
-    # STAGE 6: VISUAL GENERATION AND DELIVERY
-    # --------------------------------------------------------
+    # ========================================================
+    # PITSTOP 6: VISUAL GENERATION AND DELIVERY
+    # ========================================================
 
     {
         "title": "Visual generation and delivery",
@@ -930,182 +876,154 @@ STAGES = [
             "The institution must determine how the processed "
             "information will be represented and released "
             "to Deaf citizens. Your team must select "
-            "a delivery strategy."
+            "a visual generation and delivery strategy."
         ),
 
         "options": [
 
-            {
-                "label": "Model A — Photorealistic synthetic signer",
-                "operation": "release",
+            make_option(
+                label="Model A — Photorealistic synthetic signer",
+                operation="release",
 
-                "tradeoff": (
-                    "Supports scalable and automated "
-                    "visual communication."
+                tradeoff=(
+                    "Scalable automated visual "
+                    "communication is possible."
                 ),
 
-                "power": (
+                power=(
                     "The institution controls a realistic "
-                    "synthetic representation of signing."
+                    "synthetic representation."
                 ),
 
-                "justice": (
-                    "If released, previously altered information "
-                    "may appear credible and authoritative."
+                justice=(
+                    "Previously altered information "
+                    "may appear credible."
                 ),
 
-                "governance": (
-                    "Automatic release transfers oversight "
-                    "to institutional deployment policies."
+                governance=(
+                    "Release depends on institutional "
+                    "automation policies."
                 ),
 
-                "unintended": (
-                    "Visual realism may conceal linguistic "
-                    "errors and increase misplaced trust."
+                unintended=(
+                    "Visual realism may conceal errors "
+                    "and increase misplaced trust."
                 ),
 
-                "data_risk": (
-                    "Synthetic rendering errors."
+                data_risk="Synthetic rendering errors.",
+
+                social_risk="Automation bias.",
+
+                impact_risk="Human services may be replaced without equivalent access."
+            ),
+
+            make_option(
+                label="Model B — Disclosed synthetic avatar",
+                operation="release",
+
+                tradeoff=(
+                    "Automation is retained while "
+                    "synthetic representation is disclosed."
                 ),
 
-                "social_risk": (
-                    "Automation bias and misplaced trust."
-                ),
-
-                "impact_risk": (
-                    "Institutions may replace human services "
-                    "without establishing equivalent accessibility."
-                )
-            },
-
-            {
-                "label": "Model B — Disclosed synthetic avatar",
-                "operation": "release",
-
-                "tradeoff": (
-                    "Supports automation while identifying "
-                    "the representation as synthetic."
-                ),
-
-                "power": (
-                    "The institution controls the representation "
+                power=(
+                    "The institution controls representation "
                     "but discloses its synthetic nature."
                 ),
 
-                "justice": (
-                    "Disclosure provides transparency but "
-                    "does not repair earlier information loss."
+                justice=(
+                    "Transparency does not repair "
+                    "earlier information loss."
                 ),
 
-                "governance": (
-                    "Transparency is provided without "
-                    "necessarily validating linguistic meaning."
+                governance=(
+                    "Disclosure does not necessarily "
+                    "establish linguistic validity."
                 ),
 
-                "unintended": (
-                    "Disclosure may be mistaken for "
-                    "adequate quality assurance."
+                unintended=(
+                    "Disclosure may be mistaken "
+                    "for adequate quality assurance."
                 ),
 
-                "data_risk": (
-                    "Uncorrected upstream errors."
-                ),
+                data_risk="Uncorrected upstream errors.",
 
-                "social_risk": (
-                    "Users may not understand the "
-                    "limitations of synthetic communication."
-                ),
+                social_risk="Misunderstanding of synthetic system limitations.",
 
-                "impact_risk": (
-                    "Transparency may substitute for accountability."
-                )
-            },
+                impact_risk="Transparency may substitute for accountability."
+            ),
 
-            {
-                "label": "Model C — Qualified review before release",
-                "operation": "hold",
+            make_option(
+                label="Model C — Qualified review before release",
+                operation="hold",
 
-                "tradeoff": (
-                    "Introduces a human review requirement "
+                tradeoff=(
+                    "Human review is required "
                     "before publication."
                 ),
 
-                "power": (
+                power=(
                     "Qualified reviewers control "
-                    "whether the notice is released."
+                    "publication."
                 ),
 
-                "justice": (
-                    "Review may prevent incorrect communication "
-                    "but can delay access."
+                justice=(
+                    "Review may prevent incorrect "
+                    "communication but delay access."
                 ),
 
-                "governance": (
-                    "Publication depends on review capacity "
-                    "and institutional accountability."
+                governance=(
+                    "Publication depends on "
+                    "review capacity and accountability."
                 ),
 
-                "unintended": (
+                unintended=(
                     "Review bottlenecks may delay "
                     "time-sensitive information."
                 ),
 
-                "data_risk": (
-                    "Errors remain unresolved until review."
+                data_risk="Unresolved errors pending review.",
+
+                social_risk="Delayed information access.",
+
+                impact_risk="Insufficient review capacity may create service delays."
+            ),
+
+            make_option(
+                label="Model D — Accessible human alternative",
+                operation="alternative",
+
+                tradeoff=(
+                    "Funded human language services "
+                    "are required."
                 ),
 
-                "social_risk": (
-                    "Delayed access to public information."
-                ),
-
-                "impact_risk": (
-                    "Insufficient review capacity may "
-                    "create systematic service delays."
-                )
-            },
-
-            {
-                "label": "Model D — Accessible human alternative",
-                "operation": "alternative",
-
-                "tradeoff": (
-                    "Requires funded human language services "
-                    "as an alternative communication channel."
-                ),
-
-                "power": (
+                power=(
                     "Human language services become "
                     "the alternative communication authority."
                 ),
 
-                "justice": (
-                    "Automated information is withheld, "
-                    "while access depends on human availability."
+                justice=(
+                    "Access depends on the availability "
+                    "of qualified human services."
                 ),
 
-                "governance": (
+                governance=(
                     "The institution must resource "
                     "the alternative delivery mechanism."
                 ),
 
-                "unintended": (
-                    "Unequal availability of qualified "
-                    "interpreters may delay access."
+                unintended=(
+                    "Unequal interpreter availability "
+                    "may delay access."
                 ),
 
-                "data_risk": (
-                    "The automated output remains unverified."
-                ),
+                data_risk="Automated output remains unverified.",
 
-                "social_risk": (
-                    "Unequal availability of human services."
-                ),
+                social_risk="Unequal availability of human services.",
 
-                "impact_risk": (
-                    "Accessibility may depend on "
-                    "institutional resources and geography."
-                )
-            }
+                impact_risk="Accessibility may depend on geography and resources."
+            )
         ],
 
         "questions": [
@@ -1118,7 +1036,7 @@ STAGES = [
 
 
 # ============================================================
-# 4. SCENARIO-SPECIFIC TEXT TRANSFORMATIONS
+# 5. SCENARIO-SPECIFIC TRANSFORMATIONS
 # ============================================================
 
 LITERAL_INTERPRETATIONS = {
@@ -1140,15 +1058,39 @@ LITERAL_INTERPRETATIONS = {
 }
 
 
+LANGUAGE_MISINTERPRETATIONS = {
+
+    "Municipal relocation":
+        "within 20 months of receiving notice",
+
+    "Access to justice":
+        "within 30 weeks of receiving notice",
+
+    "Healthcare consent":
+        "at any time after the procedure",
+
+    "Education accommodation":
+        "within five months of receiving notice",
+
+    "Public benefits":
+        "within 15 weeks of receiving written reasons"
+}
+
+
+COMPONENT_NAMES = [
+    "Right or entitlement",
+    "Temporal information",
+    "Accessibility provision",
+    "Protection or prohibition",
+    "Contextual meaning"
+]
+
+
 # ============================================================
-# 5. HELPER FUNCTIONS
+# 6. HELPER FUNCTIONS
 # ============================================================
 
 def format_text(text_parts):
-    """
-    Combine the semantic components into one readable sentence.
-    Empty components are excluded.
-    """
 
     return " ".join(
         part.strip()
@@ -1158,41 +1100,25 @@ def format_text(text_parts):
 
 
 def compare_text(before, after):
-    """
-    Identify semantic components that have changed
-    between processing stages.
-    """
 
     changes = []
 
-    component_names = [
-        "Right or entitlement",
-        "Temporal information",
-        "Accessibility provision",
-        "Protection or prohibition",
-        "Contextual meaning"
-    ]
-
-    for index, (old, new) in enumerate(zip(before, after)):
+    for index, (old, new) in enumerate(
+        zip(before, after)
+    ):
 
         if old != new:
 
             changes.append({
-                "component": component_names[index],
-                "before": old if old else "[Information omitted]",
-                "after": new if new else "[Information omitted]"
+                "component": COMPONENT_NAMES[index],
+                "before": old or "[Information omitted]",
+                "after": new or "[Information omitted]"
             })
 
     return changes
 
 
 def count_retained_components(original, current):
-    """
-    Count components that remain identical to the original.
-
-    This is a scripted comparison, not a validated
-    semantic accuracy metric.
-    """
 
     return sum(
         original_part == current_part
@@ -1202,7 +1128,7 @@ def count_retained_components(original, current):
 
 
 # ============================================================
-# 6. PROCESSING ENGINE
+# 7. PROCESSING ENGINE
 # ============================================================
 
 def process_decision(
@@ -1212,18 +1138,16 @@ def process_decision(
     previous_delivery,
     stage_index
 ):
-    """
-    Apply a selected processing strategy to the incoming text.
 
-    The output of this function becomes the input
-    to the following processing stage.
-    """
+    # Copy the previous output.
+    # Never reset the text to the original sentence.
 
     output = incoming_text.copy()
+
     delivery = previous_delivery
 
     # --------------------------------------------------------
-    # Preserve incoming information
+    # Preserve information
     # --------------------------------------------------------
 
     if operation == "keep":
@@ -1231,17 +1155,14 @@ def process_decision(
         pass
 
     # --------------------------------------------------------
-    # Literal interpretation
+    # Literal semantic interpretation
     # --------------------------------------------------------
 
     elif operation == "literal":
 
         if output[4]:
 
-            output[4] = LITERAL_INTERPRETATIONS.get(
-                scenario,
-                "[Institutional meaning interpreted literally.]"
-            )
+            output[4] = LITERAL_INTERPRETATIONS[scenario]
 
     # --------------------------------------------------------
     # Dominant-language routing
@@ -1251,10 +1172,7 @@ def process_decision(
 
         if output[1]:
 
-            output[1] = (
-                "[Temporal information misinterpreted "
-                "during language routing.]"
-            )
+            output[1] = LANGUAGE_MISINTERPRETATIONS[scenario]
 
     # --------------------------------------------------------
     # Sentence compression
@@ -1298,7 +1216,8 @@ def process_decision(
 
     elif operation == "substitute":
 
-        # Do not restore information that was already omitted.
+        # Previously omitted information cannot
+        # be automatically restored.
 
         if output[2]:
 
@@ -1340,19 +1259,23 @@ def process_decision(
 
     elif operation == "hold":
 
-        delivery = "Held — review or clarification required"
+        delivery = (
+            "Held — review or clarification required"
+        )
 
     # --------------------------------------------------------
-    # Automatic release
+    # Automated release
     # --------------------------------------------------------
 
     elif operation == "release":
 
-        # An earlier hold cannot be silently overridden.
+        # An earlier hold remains in effect.
 
         if not previous_delivery.startswith("Held"):
 
-            delivery = "Released automatically — simulation"
+            delivery = (
+                "Released automatically — simulation"
+            )
 
     # --------------------------------------------------------
     # Human alternative
@@ -1365,6 +1288,12 @@ def process_decision(
             "human alternative requested, not yet delivered"
         )
 
+    else:
+
+        raise ValueError(
+            f"Unknown processing operation: {operation}"
+        )
+
     return {
         "text": output,
         "delivery": delivery,
@@ -1374,19 +1303,10 @@ def process_decision(
 
 
 # ============================================================
-# 7. CUMULATIVE PIPELINE
+# 8. CUMULATIVE PROCESSING PIPELINE
 # ============================================================
 
 def run_pipeline(scenario, decisions):
-    """
-    Execute every confirmed decision in sequence.
-
-    Each stage receives the actual output of the
-    preceding stage.
-
-    The pipeline is recomputed whenever the application
-    reruns, preventing stale intermediate variables.
-    """
 
     original_text = CASES[scenario].copy()
 
@@ -1404,17 +1324,28 @@ def run_pipeline(scenario, decisions):
 
         incoming_text = current_text.copy()
 
+        incoming_delivery = delivery
+
         result = process_decision(
             incoming_text=incoming_text,
             operation=option["operation"],
             scenario=scenario,
-            previous_delivery=delivery,
+            previous_delivery=incoming_delivery,
             stage_index=stage_index
         )
+
+        # Transfer variables to the next stage.
 
         current_text = result["text"].copy()
 
         delivery = result["delivery"]
+
+        changes = compare_text(
+            incoming_text,
+            current_text
+        )
+
+        # Store the complete outcome of this decision.
 
         results.append({
 
@@ -1424,16 +1355,17 @@ def run_pipeline(scenario, decisions):
 
             "decision": option["label"],
 
+            "operation": option["operation"],
+
             "input": incoming_text.copy(),
 
             "output": current_text.copy(),
 
+            "incoming_delivery": incoming_delivery,
+
             "delivery": delivery,
 
-            "changes": compare_text(
-                incoming_text,
-                current_text
-            ),
+            "changes": changes,
 
             "retained": count_retained_components(
                 original_text,
@@ -1455,30 +1387,111 @@ def run_pipeline(scenario, decisions):
             "social_risk": option["social_risk"],
 
             "impact_risk": option["impact_risk"]
-
         })
 
     return results
 
 
 # ============================================================
-# 8. SESSION STATE MANAGEMENT
+# 9. DECISION-SPECIFIC IMPACT CONTEXT
+# ============================================================
+
+def contextualise_impact(result):
+
+    """
+    Add context when an earlier decision changes the
+    consequences of a subsequent decision.
+    """
+
+    power = result["power"]
+
+    justice = result["justice"]
+
+    governance = result["governance"]
+
+    unintended = result["unintended"]
+
+    operation = result["operation"]
+
+    # An earlier decision may already have removed
+    # the information targeted by this decision.
+
+    if operation in ["omit", "substitute"]:
+
+        if not result["input"][2]:
+
+            justice = (
+                "The accessibility provision was already "
+                "absent. This decision does not restore it."
+            )
+
+            unintended = (
+                "Earlier information loss becomes "
+                "invisible to subsequent processing."
+            )
+
+    # A preservation strategy cannot repair earlier errors.
+
+    if operation == "keep" and result["retained"] < 5:
+
+        justice = (
+            "Incoming information is preserved, "
+            "including any earlier alterations."
+        )
+
+        unintended = (
+            "Successful processing may preserve "
+            "an earlier error."
+        )
+
+    # Automatic release cannot override an earlier hold.
+
+    if operation == "release":
+
+        if result["incoming_delivery"].startswith("Held"):
+
+            justice = (
+                "The notice remains withheld. "
+                "Citizens still await accessible information."
+            )
+
+            governance = (
+                "The earlier review requirement "
+                "prevents automatic publication."
+            )
+
+            unintended = (
+                "A completed computational pipeline "
+                "does not necessarily deliver a service."
+            )
+
+        elif result["retained"] < 5:
+
+            justice = (
+                "Previously altered information is "
+                "released without correction."
+            )
+
+    return {
+        "power": power,
+        "justice": justice,
+        "governance": governance,
+        "unintended": unintended
+    }
+
+
+# ============================================================
+# 10. SESSION STATE
 # ============================================================
 
 def initialise_session():
 
     defaults = {
-
         "scenario": None,
-
         "current_stage": 0,
-
         "decisions": [],
-
         "phase": "start",
-
         "attempt": 0
-
     }
 
     for key, value in defaults.items():
@@ -1554,12 +1567,14 @@ def reconsider_decision():
 
 
 # ============================================================
-# 9. APPLICATION HEADER
+# 11. APPLICATION HEADER
 # ============================================================
 
 initialise_session()
 
-st.title("Power, Justice, and the Governance of AI")
+st.title(
+    "Power, Justice, and the Governance of AI"
+)
 
 st.subheader(
     "An interactive end-to-end sign language processing laboratory"
@@ -1567,7 +1582,7 @@ st.subheader(
 
 st.caption(
     "South African Sign Language | "
-    "Interdisciplinary AI workshop | "
+    "Interdisciplinary workshop | "
     "Decision simulation"
 )
 
@@ -1575,7 +1590,7 @@ st.divider()
 
 
 # ============================================================
-# 10. SIDEBAR AND WORKSHOP PROGRESS
+# 12. SIDEBAR
 # ============================================================
 
 with st.sidebar:
@@ -1635,20 +1650,23 @@ with st.sidebar:
 
     st.divider()
 
-    if st.button("Restart workshop"):
+    if st.button(
+        "Restart workshop",
+        key="sidebar_restart"
+    ):
 
         restart_workshop()
 
         st.rerun()
 
     st.caption(
-        "No participant data is collected or exported. "
-        "Decisions are retained temporarily in session memory."
+        "No participant information is collected. "
+        "Decisions remain temporarily in session memory."
     )
 
 
 # ============================================================
-# 11. INTRODUCTION AND SCENARIO SELECTION
+# 13. INTRODUCTION AND SCENARIO SELECTION
 # ============================================================
 
 if st.session_state["phase"] == "start":
@@ -1656,16 +1674,15 @@ if st.session_state["phase"] == "start":
     st.header("Your institutional mandate")
 
     st.write("""
-    Your interdisciplinary team has been appointed to develop
-    an artificial intelligence system that communicates
-    institutional information in South African Sign Language.
+    Your interdisciplinary team has been appointed to
+    develop an artificial intelligence system that
+    communicates institutional information in South
+    African Sign Language.
 
-    The system processes information through six stages.
+    Your team must make six decisions throughout the
+    processing pipeline.
 
-    At each stage, your team must select a computational
-    strategy or institutional decision.
-
-    The resulting information will become the input
+    Each decision influences the information available
     to the next processing stage.
     """)
 
@@ -1683,8 +1700,8 @@ if st.session_state["phase"] == "start":
     )
 
     st.caption(
-        "This is a fictional institutional notice "
-        "created for workshop purposes."
+        "This fictional notice was created "
+        "for workshop purposes."
     )
 
     st.divider()
@@ -1700,7 +1717,7 @@ if st.session_state["phase"] == "start":
             with st.container(border=True):
 
                 st.markdown(
-                    f"**Stage {index + 1}**"
+                    f"**Pitstop {index + 1}**"
                 )
 
                 st.write(stage["title"])
@@ -1710,15 +1727,21 @@ if st.session_state["phase"] == "start":
     st.divider()
 
     st.write("""
-    Each decision must be confirmed before its consequences
-    are revealed. You may reconsider a decision or continue
-    with its resulting information.
+    At each pitstop:
+
+    1. Consider the situation.
+    2. Select a processing strategy.
+    3. Confirm your decision.
+    4. Observe the consequences.
+    5. Discuss the implications.
+    6. Continue to the next pitstop.
     """)
 
     st.caption(
-        "The application uses controlled educational simulations "
-        "and English meaning proxies. It does not generate "
-        "authentic SASL translations or execute trained AI models."
+        "This application uses scripted educational "
+        "simulations and English meaning proxies. "
+        "It does not execute trained translation models "
+        "or generate authentic SASL translations."
     )
 
     if st.button(
@@ -1740,7 +1763,7 @@ if st.session_state["phase"] == "start":
 
 
 # ============================================================
-# 12. RETRIEVE CUMULATIVE PIPELINE RESULTS
+# 14. RETRIEVE CUMULATIVE RESULTS
 # ============================================================
 
 scenario = st.session_state["scenario"]
@@ -1760,7 +1783,7 @@ st.caption(
 
 
 # ============================================================
-# 13. FINAL PITSTOP
+# 15. FINAL PITSTOP — SINGLE SUMMARY TABLE
 # ============================================================
 
 if st.session_state["phase"] == "final":
@@ -1768,12 +1791,24 @@ if st.session_state["phase"] == "final":
     st.header("Final pitstop")
 
     st.subheader(
-        "The consequences of your decisions"
+        "Power, Justice, and the Governance of AI"
     )
+
+    # Ensure that all decisions have been transferred.
+
+    if len(results) != len(STAGES):
+
+        st.error(
+            "The processing journey is incomplete."
+        )
+
+        st.stop()
 
     final_result = results[-1]
 
-    final_text = final_result["output"]
+    final_text = format_text(
+        final_result["output"]
+    )
 
     final_delivery = final_result["delivery"]
 
@@ -1781,9 +1816,9 @@ if st.session_state["phase"] == "final":
     # Original and final information
     # --------------------------------------------------------
 
-    left, right = st.columns(2)
+    original_col, final_col = st.columns(2)
 
-    with left:
+    with original_col:
 
         st.markdown("**Original information**")
 
@@ -1791,156 +1826,85 @@ if st.session_state["phase"] == "final":
             format_text(original_text)
         )
 
-    with right:
+    with final_col:
 
         st.markdown("**Final processed information**")
 
-        st.info(
-            format_text(final_text)
-        )
+        st.info(final_text)
 
-    st.markdown("**Delivery**")
-
-    st.write(final_delivery)
-
-    st.caption(
-        "The final information is an English meaning proxy, "
-        "not a validated SASL translation."
+    st.markdown(
+        f"**Delivery:** {final_delivery}"
     )
 
     st.divider()
 
     # --------------------------------------------------------
-    # Simplified thematic summary
+    # Construct ONE consolidated summary table
     # --------------------------------------------------------
 
-    st.subheader(
-        "Your decisions: Power, Justice and Governance"
-    )
+    summary_rows = []
 
     for index, result in enumerate(results):
 
-        with st.container(border=True):
+        impact = contextualise_impact(result)
 
-            st.markdown(
-                f"### {index + 1}. {result['stage']}"
+        summary_rows.append({
+
+            "Pitstop": (
+                f"{index + 1}. {result['stage']}"
+            ),
+
+            "Decision made": (
+                result["decision"]
+            ),
+
+            "Power": (
+                impact["power"]
+            ),
+
+            "Justice": (
+                impact["justice"]
+            ),
+
+            "Governance": (
+                impact["governance"]
+            ),
+
+            "Unintended consequence": (
+                impact["unintended"]
             )
+        })
 
-            st.markdown(
-                f"**Decision:** {result['decision']}"
-            )
+    summary_df = pd.DataFrame(summary_rows)
 
-            # Show only information that changed.
+    # Use a static table so that all text is visible
+    # and long descriptions wrap across multiple lines.
 
-            if result["changes"]:
+    st.table(
+        summary_df.set_index("Pitstop")
+    )
 
-                for change in result["changes"]:
-
-                    st.markdown(
-                        f"**Information affected:** "
-                        f"{change['component']}"
-                    )
-
-                    before_col, after_col = st.columns(2)
-
-                    with before_col:
-
-                        st.caption("Before")
-
-                        st.write(change["before"])
-
-                    with after_col:
-
-                        st.caption("After")
-
-                        st.write(change["after"])
-
-            else:
-
-                st.caption(
-                    "No additional textual change "
-                    "at this processing stage."
-                )
-
-            # Power, justice and governance implications.
-
-            power_col, justice_col, governance_col = (
-                st.columns(3)
-            )
-
-            with power_col:
-
-                st.markdown("**Power**")
-
-                st.write(result["power"])
-
-            with justice_col:
-
-                st.markdown("**Justice**")
-
-                st.write(result["justice"])
-
-            with governance_col:
-
-                st.markdown("**Governance**")
-
-                st.write(result["governance"])
-
-            st.markdown("**Unintended consequence**")
-
-            st.write(result["unintended"])
+    st.caption(
+        "The table reflects your confirmed decisions "
+        "and their simulated consequences. "
+        "It does not represent measured social impacts."
+    )
 
     # --------------------------------------------------------
-    # Final discussion questions
+    # Final discussion
     # --------------------------------------------------------
 
-    st.divider()
+    st.subheader("Final discussion")
 
-    st.header("Final interdisciplinary discussion")
+    st.markdown("""
+    **Power:** Who gained control over information?
 
-    power_col, justice_col, governance_col = st.columns(3)
+    **Justice:** Who benefited, and who was disadvantaged?
 
-    with power_col:
-
-        st.markdown("### Power")
-
-        st.write(
-            "Which of your decisions redistributed power?"
-        )
-
-        st.write(
-            "Who gained control over the information?"
-        )
-
-    with justice_col:
-
-        st.markdown("### Justice")
-
-        st.write(
-            "Who benefited from your decisions?"
-        )
-
-        st.write(
-            "Who experienced information loss, "
-            "exclusion or delayed access?"
-        )
-
-    with governance_col:
-
-        st.markdown("### Governance")
-
-        st.write(
-            "Who is accountable for the final outcome?"
-        )
-
-        st.write(
-            "Who could challenge or reverse "
-            "the decisions made?"
-        )
+    **Governance:** Who is accountable for the final outcome?
+    """)
 
     st.divider()
-
-    st.subheader("Explore another decision pathway")
 
     replay_col, restart_col = st.columns(2)
 
@@ -1957,7 +1921,9 @@ if st.session_state["phase"] == "final":
 
     with restart_col:
 
-        if st.button("Choose another scenario"):
+        if st.button(
+            "Choose another scenario"
+        ):
 
             restart_workshop()
 
@@ -1967,7 +1933,7 @@ if st.session_state["phase"] == "final":
 
 
 # ============================================================
-# 14. CURRENT PROCESSING STAGE
+# 16. CURRENT PROCESSING STAGE
 # ============================================================
 
 stage_index = st.session_state["current_stage"]
@@ -1989,7 +1955,7 @@ st.progress(
 
 
 # ============================================================
-# 15. RETRIEVE INCOMING INFORMATION
+# 17. RETRIEVE INCOMING INFORMATION
 # ============================================================
 
 if stage_index == 0:
@@ -2000,13 +1966,11 @@ if stage_index == 0:
 
 else:
 
-    incoming_text = (
-        results[stage_index - 1]["output"].copy()
-    )
+    previous_result = results[stage_index - 1]
 
-    incoming_delivery = (
-        results[stage_index - 1]["delivery"]
-    )
+    incoming_text = previous_result["output"].copy()
+
+    incoming_delivery = previous_result["delivery"]
 
 st.subheader("Incoming information")
 
@@ -2017,14 +1981,14 @@ st.info(
 if incoming_delivery.startswith("Held"):
 
     st.caption(
-        "The notice is currently held. "
+        "The notice is currently withheld. "
         "Subsequent processing is a diagnostic simulation "
-        "and does not constitute delivery."
+        "and does not constitute publication."
     )
 
 
 # ============================================================
-# 16. DECISION PHASE
+# 18. DECISION PHASE
 # ============================================================
 
 if st.session_state["phase"] == "choose":
@@ -2037,11 +2001,11 @@ if st.session_state["phase"] == "choose":
 
     st.subheader("Make your decision")
 
-    # Consequences are deliberately hidden at this stage.
-
     option_indices = list(
         range(len(stage["options"]))
     )
+
+    # Consequences are hidden until confirmation.
 
     with st.form(
         key=(
@@ -2061,15 +2025,11 @@ if st.session_state["phase"] == "choose":
             ),
 
             index=None
-
         )
 
         confirmed = st.form_submit_button(
-
             "Confirm decision",
-
             type="primary"
-
         )
 
     if confirmed:
@@ -2089,12 +2049,14 @@ if st.session_state["phase"] == "choose":
 
 
 # ============================================================
-# 17. CONSEQUENCE REVEAL PHASE
+# 19. CONSEQUENCE REVEAL PHASE
 # ============================================================
 
 elif st.session_state["phase"] == "reveal":
 
     result = results[stage_index]
+
+    impact = contextualise_impact(result)
 
     st.divider()
 
@@ -2103,7 +2065,7 @@ elif st.session_state["phase"] == "reveal":
     st.write(result["decision"])
 
     # --------------------------------------------------------
-    # Before and after comparison
+    # Before and after information
     # --------------------------------------------------------
 
     st.subheader("Impact on the information")
@@ -2127,7 +2089,7 @@ elif st.session_state["phase"] == "reveal":
         )
 
     # --------------------------------------------------------
-    # Show exact information changes
+    # Exact information changes
     # --------------------------------------------------------
 
     if result["changes"]:
@@ -2159,12 +2121,12 @@ elif st.session_state["phase"] == "reveal":
     else:
 
         st.write(
-            "No additional textual change "
-            "resulted from this decision."
+            "No additional textual change resulted "
+            "from this decision."
         )
 
     # --------------------------------------------------------
-    # Cumulative information preservation
+    # Cumulative information changes
     # --------------------------------------------------------
 
     retained = result["retained"]
@@ -2207,7 +2169,7 @@ elif st.session_state["phase"] == "reveal":
     st.write(result["tradeoff"])
 
     # --------------------------------------------------------
-    # Power, justice and governance
+    # Power, Justice and Governance
     # --------------------------------------------------------
 
     st.subheader(
@@ -2224,7 +2186,7 @@ elif st.session_state["phase"] == "reveal":
 
             st.markdown("### Power")
 
-            st.write(result["power"])
+            st.write(impact["power"])
 
     with justice_col:
 
@@ -2232,7 +2194,7 @@ elif st.session_state["phase"] == "reveal":
 
             st.markdown("### Justice")
 
-            st.write(result["justice"])
+            st.write(impact["justice"])
 
     with governance_col:
 
@@ -2240,13 +2202,15 @@ elif st.session_state["phase"] == "reveal":
 
             st.markdown("### Governance")
 
-            st.write(result["governance"])
+            st.write(impact["governance"])
 
     # --------------------------------------------------------
-    # Risks
+    # Associated risks
     # --------------------------------------------------------
 
-    with st.expander("Explore the associated risks"):
+    with st.expander(
+        "Explore the associated risks"
+    ):
 
         st.markdown("**Data risk**")
 
@@ -2266,7 +2230,7 @@ elif st.session_state["phase"] == "reveal":
 
     st.subheader("Unintended consequence")
 
-    st.write(result["unintended"])
+    st.write(impact["unintended"])
 
     # --------------------------------------------------------
     # Discussion questions
@@ -2301,7 +2265,9 @@ elif st.session_state["phase"] == "reveal":
 
     with reconsider_col:
 
-        if st.button("Try another decision"):
+        if st.button(
+            "Try another decision"
+        ):
 
             reconsider_decision()
 
