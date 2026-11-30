@@ -33,3 +33,64 @@ def run(source,choices):
             elif not held: status='Automatic release (simulation only)'
         results.append(dict(text=text.copy(),changed=sum(a!=b for a,b in zip(source,text)),status=status))
     return results
+
+# Qualitative implications of each choice, not measured outcomes.
+IMPACTS = [
+ [('Domain experts shape interpretation.','Context may preserve procedural meaning, but institutional assumptions remain.','The institution controls which context is authoritative.'),('The dictionary determines meaning.','Recipients may receive an incorrect procedural interpretation.','Responsibility for ambiguous terminology remains with the deploying institution.'),('Clarification staff control when processing resumes.','Avoiding guesses trades off against timely access.','Clarification capacity and deadlines become institutional responsibilities.')],
+ [('Language routing is distributed across supported languages.','Coverage may improve, but resource gaps remain.','The institution determines which language resources receive investment.'),('The dominant language becomes the default authority.','Minority-language expressions may be misinterpreted.','Procurement choices determine which languages receive adequate support.'),('The classifier controls access to processing.','Uncertain inputs are withheld rather than translated.','Threshold and fallback policies determine access.')],
+ [('Domain rules determine which details remain.','Rights and conditions already present are retained.','The institution bears the cost of validation.'),('Compression rules determine which details survive.','Deadline detail or accessibility provisions may disappear.','Efficiency targets influence the completeness of public notices.'),('Generic preprocessing rules control grammatical detail.','A prohibition may become an obligation.','Preprocessing policy can change the substance of institutional communication.')],
+ [('Deaf language experts share lexical authority.','Descriptive fallback may preserve concepts; regional coverage can vary.','Validation depends on who participates and how they are selected.'),('The lexicon determines what can be communicated.','Unsupported accessibility provisions may disappear.','Vocabulary coverage becomes a condition of access.'),('Frequency determines which concepts are represented.','Specific accessibility rights may become generic assistance.','Dataset selection shapes institutional language policy.'),('Lexical reviewers control when processing resumes.','Unverified concepts are withheld, potentially delaying access.','Review capacity determines whether withholding becomes a backlog.')],
+ [('Engineering retains more linguistic detail.','More detail may support comprehension but does not guarantee it.','Bandwidth and motion-data privacy become operational responsibilities.'),('Engineering decides facial information is expendable.','Non-manual grammar may become ambiguous.','Technical standards determine which linguistic features survive.'),('Engineering prioritises lower transmission cost.','Temporal or movement information may become unclear.','Infrastructure constraints shape the quality of communication.')],
+ [('The institution controls a realistic synthetic voice.','If released, altered information may appear credible; earlier holds remain.','Automatic release shifts oversight to the deployment policy.'),('The institution discloses synthetic representation.','Disclosure does not repair upstream errors or remove earlier holds.','Transparency is provided without necessarily verifying meaning.'),('Qualified reviewers control release.','Review may prevent errors but delay access; no correction is simulated.','Publication depends on review capacity and accountability.'),('Human language services become the alternative channel.','Automated output is withheld; actual access depends on human availability.','The institution must resource the alternative; delivery is not simulated.')]
+]
+
+
+import streamlit as st
+st.set_page_config(page_title='Power, Justice and the Governance of AI',layout='wide')
+st.title('Power, Justice, and the Governance of AI')
+st.caption('Text-to-SASL decision simulation | No participant data collection')
+if 'path' not in st.session_state:
+    st.session_state.update(path=[],case=None,stage=0,phase='start')
+s=st.session_state
+with st.sidebar:
+    st.header('Workshop journey')
+    for i,stage in enumerate(STAGES):
+        st.write(('✓ ' if i<len(s.path) else '→ ' if i==s.stage and s.phase!='start' else '○ ')+stage['title'])
+    if st.button('Restart workshop'):
+        s.update(path=[],case=None,stage=0,phase='start'); st.rerun()
+    st.caption('Choices exist only in temporary session memory. No submissions or exports.')
+if s.phase=='start':
+    st.header('Your institutional mandate')
+    st.write('Your team is procuring a system to communicate institutional notices in South African Sign Language. At each stage, choose one processing strategy. The outcome becomes the input to the next stage.')
+    case=st.selectbox('Choose a fictional institutional scenario',list(CASES))
+    st.info(' '.join(CASES[case]))
+    if st.button('Begin simulation',type='primary'):
+        s.update(case=case,stage=0,path=[],phase='choose'); st.rerun()
+    st.stop()
+source=CASES[s.case]
+results=run(source,s.path)
+st.caption('Scenario: '+s.case+' | Scripted English meaning proxies, not actual SASL translations or model predictions.')
+st.progress(len(s.path)/len(STAGES))
+if s.phase=='final':
+    st.header('The outcome of your decisions')
+    a,b=st.columns(2); a.markdown('**Original notice**'); a.info(' '.join(source)); b.markdown('**Final meaning proxy**'); b.info(' '.join(results[-1]['text']))
+    st.write('Delivery status: '+results[-1]['status'])
+    st.subheader('Your decisions and their consequences')
+    for idx, (stage, j, result) in enumerate(zip(STAGES, s.path, results)):
+        incoming = source if idx == 0 else results[idx-1]['text']
+        opt = stage['options'][j]
+        st.markdown('**' + stage['title'] + ' — ' + opt[0] + '**')
+        changes = [(x,y) for x,y in zip(incoming,result['text']) if x != y]
+        if changes:
+            for x,y in changes:
+                st.write((x or '[omitted]') + ' → ' + (y or '[omitted]'))
+        elif idx and result['status'] == results[idx-1]['status']:
+            st.caption('No additional change to the text or delivery status.')
+        else:
+            st.caption('No additional textual change. ' + result['status'])
+        power, justice, governance = IMPACTS[idx][j]
+        a,b,c = st.columns(3)
+        a.markdown('**Power**'); a.write(power)
+        b.markdown('**Justice**'); b.write(justice)
+        c.markdown('**Governance**'); c.write(governance)
+        st.caption('Possible unintended consequence: ' + opt[3])
